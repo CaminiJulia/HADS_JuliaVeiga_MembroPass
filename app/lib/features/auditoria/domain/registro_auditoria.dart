@@ -12,7 +12,12 @@ enum AcaoAuditoria {
   edicaoOperador('Operador editado', Icons.edit_outlined),
   desativacaoOperador('Operador desativado', Icons.person_off_outlined),
   reativacaoOperador('Operador reativado', Icons.person_add_alt_outlined),
-  novaSenhaOperador('Nova senha de operador', Icons.key_outlined);
+  novaSenhaOperador('Nova senha de operador', Icons.key_outlined),
+  exclusaoMembro('Cadastro excluído', Icons.person_remove_outlined),
+  exclusaoOperador('Operador excluído', Icons.person_remove_outlined),
+
+  /// Ação que esta versão do app ainda não conhece (a API é mais nova).
+  outra('Ação registrada', Icons.history);
 
   const AcaoAuditoria(this.rotulo, this.icone);
 
@@ -22,7 +27,7 @@ enum AcaoAuditoria {
   /// "LIBERACAO_CICLO" → [liberacaoCiclo]
   static AcaoAuditoria daApi(String valor) {
     final camel = valor.toLowerCase().replaceAllMapped(RegExp(r'_(\w)'), (m) => m[1]!.toUpperCase());
-    return AcaoAuditoria.values.byName(camel);
+    return AcaoAuditoria.values.asNameMap()[camel] ?? AcaoAuditoria.outra;
   }
 }
 

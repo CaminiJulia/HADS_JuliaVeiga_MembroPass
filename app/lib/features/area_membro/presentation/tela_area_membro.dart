@@ -11,6 +11,7 @@ import '../../../core/formatacao/datas.dart';
 import '../../../core/tema/contraste.dart';
 import '../../../core/tema/cores.dart';
 import '../../../core/widgets/componentes.dart';
+import '../../../core/widgets/recorte_foto.dart';
 import '../../auth/presentation/sair.dart';
 import '../../identidade/domain/organizacao.dart';
 import '../../identidade/presentation/previa_carteirinha.dart';
@@ -389,19 +390,22 @@ class _AbaCarteirinhaState extends State<_AbaCarteirinha> with _AtualizaQr {
 
     final arquivo = await ImagePicker().pickImage(
       source: escolha == 'camera' ? ImageSource.camera : ImageSource.gallery,
-      maxWidth: 600,
-      maxHeight: 600,
-      imageQuality: 85,
+      maxWidth: 1600,
+      maxHeight: 1600,
+      imageQuality: 90,
       preferredCameraDevice: CameraDevice.front,
     );
-    if (arquivo == null) return;
-    final bytes = await arquivo.readAsBytes();
+    if (arquivo == null || !mounted) return;
+    // Enquadrar a foto no círculo antes de salvar.
+    final original = await arquivo.readAsBytes();
     if (!mounted) return;
+    final bytes = await recortarFoto(context, original);
+    if (bytes == null || !mounted) return;
     if (bytes.length > 512 * 1024) {
       avisar(context, 'A foto pode ter no máximo 512 KB.');
       return;
     }
-    await _salvarFoto(bytes, arquivo.name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg');
+    await _salvarFoto(bytes, 'image/jpeg');
   }
 
   Future<void> _salvarFoto(Uint8List? foto, String? tipo) async {

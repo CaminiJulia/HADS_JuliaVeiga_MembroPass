@@ -191,6 +191,27 @@ export class MembrosService {
     return this.buscar(usuario.organizacaoId, id);
   }
 
+  // Apaga o membro e o que é só dele: carteirinha, pagamentos confirmados e
+  // entradas. A auditoria (imutável) guarda o registro da exclusão.
+  async excluir(usuario: UsuarioLogado, id: string) {
+    const membro = await this.buscar(usuario.organizacaoId, id);
+    await this.banco.transacao(async (consultar) => {
+      await consultar('DELETE FROM checkin WHERE membro_id = $1', [id]);
+      await consultar('DELETE FROM liberacao_ciclo WHERE membro_id = $1', [id]);
+      await consultar('DELETE FROM carteirinha WHERE membro_id = $1', [id]);
+      await consultar(
+        'DELETE FROM membro WHERE organizacao_id = $1 AND id = $2',
+        [usuario.organizacaoId, id],
+      );
+      await registrarAuditoria(consultar, usuario, {
+        acao: 'EXCLUSAO_MEMBRO',
+        entidade: 'membro',
+        entidadeId: id,
+        descricao: `Cadastro de ${membro.nome} (${membro.email}) excluído, com a carteirinha e o histórico de entradas.`,
+      });
+    });
+  }
+
   // RF07: confirmação manual do pagamento, pela função liberar_ciclo do banco
   // (calcula o vencimento, reativa a carteirinha e grava a auditoria).
   async liberarCiclo(

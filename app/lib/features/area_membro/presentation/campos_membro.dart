@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/tema/cores.dart';
 import '../../../core/widgets/componentes.dart';
+import '../../../core/widgets/recorte_foto.dart';
 import '../../perfil/domain/perfil.dart';
 import '../../perfil/presentation/avatar_perfil.dart';
 import '../domain/carteirinha_membro.dart';
@@ -21,7 +22,8 @@ const ufs = [
 /// Foto escolhida pelo membro, já dentro do limite de tamanho.
 typedef FotoEscolhida = ({Uint8List bytes, String tipo});
 
-/// Pergunta se é câmera ou galeria, abre o seletor e confere o tamanho.
+/// Pergunta se é câmera ou galeria, abre o seletor, deixa ajustar o
+/// enquadramento (recorte redondo) e confere o tamanho.
 /// Devolve `null` se o membro desistiu ou a foto passou do limite.
 Future<FotoEscolhida?> escolherFotoMembro(BuildContext context) async {
   final origem = await showModalBottomSheet<ImageSource>(
@@ -47,20 +49,24 @@ Future<FotoEscolhida?> escolherFotoMembro(BuildContext context) async {
     ),
   );
   if (origem == null) return null;
+  // Resolução maior que a final: sobra nitidez para aproximar no recorte.
   final arquivo = await ImagePicker().pickImage(
     source: origem,
-    maxWidth: 600,
-    maxHeight: 600,
-    imageQuality: 85,
+    maxWidth: 1600,
+    maxHeight: 1600,
+    imageQuality: 90,
     preferredCameraDevice: CameraDevice.front,
   );
-  if (arquivo == null) return null;
-  final bytes = await arquivo.readAsBytes();
-  if (bytes.length > tamanhoMaximoFotoMembro) {
+  if (arquivo == null || !context.mounted) return null;
+  final original = await arquivo.readAsBytes();
+  if (!context.mounted) return null;
+  final recortada = await recortarFoto(context, original);
+  if (recortada == null) return null;
+  if (recortada.length > tamanhoMaximoFotoMembro) {
     if (context.mounted) avisar(context, 'A foto pode ter no máximo 512 KB.');
     return null;
   }
-  return (bytes: bytes, tipo: arquivo.name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg');
+  return (bytes: recortada, tipo: 'image/jpeg');
 }
 
 /// Foto redonda com o selo de câmera; tocar troca a foto.

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -50,6 +51,16 @@ export class OperadoresController {
     @Body() dados: AlterarStatusOperadorDto,
   ) {
     return this.operadores.alterarStatus(usuario, id, dados.status);
+  }
+
+  // Exclui a conta do operador; as leituras que ele fez continuam no histórico.
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  excluir(
+    @Usuario() usuario: UsuarioLogado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.operadores.excluir(usuario, id);
   }
 
   @Post(':id/nova-senha')

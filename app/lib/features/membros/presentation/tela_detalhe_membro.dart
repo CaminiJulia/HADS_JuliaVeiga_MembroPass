@@ -137,6 +137,29 @@ class _TelaDetalheMembroState extends State<TelaDetalheMembro> {
     );
   }
 
+  Future<void> _excluir(Membro membro) async {
+    final confirmou = await confirmar(
+      context,
+      titulo: 'Excluir ${membro.nome}?',
+      mensagem:
+          'O cadastro, a carteirinha e o histórico de entradas serão apagados de vez. '
+          'Isso não pode ser desfeito.\n\nPara só suspender o acesso, use "Desativar membro".',
+      acao: 'Excluir',
+    );
+    if (!confirmou || !mounted) return;
+    setState(() => _ocupado = true);
+    try {
+      await _repositorio.excluir(membro.id);
+      if (!mounted) return;
+      avisar(context, 'Cadastro de ${membro.nome} excluído.');
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _ocupado = false);
+      avisar(context, mensagemDeErro(e));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final membro = _membro;
@@ -167,7 +190,7 @@ class _TelaDetalheMembroState extends State<TelaDetalheMembro> {
     final bloqueada = membro.carteirinha.status == StatusCarteirinha.bloqueada;
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(20) + EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       children: [
         Row(
           children: [
@@ -228,6 +251,14 @@ class _TelaDetalheMembroState extends State<TelaDetalheMembro> {
             ),
           ),
         ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const Key('botao-editar-membro'),
+          onPressed: _ocupado ? null : () => _editar(membro),
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          icon: const Icon(Icons.edit_outlined),
+          label: const Text('Editar dados'),
+        ),
         const _TituloSecao('Histórico'),
         CartaoItem(
           child: Padding(
@@ -256,6 +287,13 @@ class _TelaDetalheMembroState extends State<TelaDetalheMembro> {
           style: TextButton.styleFrom(foregroundColor: membro.ativo ? Cores.erro : Cores.primaria),
           icon: Icon(membro.ativo ? Icons.person_off_outlined : Icons.person_outline),
           label: Text(membro.ativo ? 'Desativar membro' : 'Reativar membro'),
+        ),
+        TextButton.icon(
+          key: const Key('botao-excluir-membro'),
+          onPressed: _ocupado ? null : () => _excluir(membro),
+          style: TextButton.styleFrom(foregroundColor: Cores.erro),
+          icon: const Icon(Icons.delete_outline),
+          label: const Text('Excluir membro'),
         ),
       ],
     );

@@ -98,4 +98,7 @@ abstract interface class OperadoresRepositorio {
 
   /// Gera outra senha provisória (o operador esqueceu a dele).
   Future<SenhaGerada> novaSenha(String id);
+
+  /// Apaga a conta; as leituras que ele fez continuam no histórico.
+  Future<void> excluir(String id);
 }

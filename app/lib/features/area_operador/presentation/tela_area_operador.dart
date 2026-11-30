@@ -179,7 +179,12 @@ class _TelaAreaOperadorState extends State<TelaAreaOperador> {
         edgeOffset: 120,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [cabecalho, if (local == null) ..._escolhaDoLocal() else ..._painelDoLocal()],
+          slivers: [
+            cabecalho,
+            if (local == null) ..._escolhaDoLocal() else ..._painelDoLocal(),
+            // Espaço da barra de navegação do sistema (botões do Android).
+            SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(context).bottom)),
+          ],
         ),
       ),
     );
@@ -357,9 +362,10 @@ class _Cabecalho extends StatelessWidget {
     final local = this.local;
     final hoje = Datas.diaPorExtenso(Datas.hoje());
 
+    final alturaAberta = local == null ? 150.0 : 210.0;
     return SliverAppBar(
       pinned: true,
-      expandedHeight: local == null ? 150 : 210,
+      expandedHeight: alturaAberta,
       automaticallyImplyLeading: false,
       // Avatar sempre visível, mesmo com o cabeçalho encolhido: abre o perfil.
       leading: Semantics(
@@ -387,59 +393,73 @@ class _Cabecalho extends StatelessWidget {
         IconButton(tooltip: 'Sair', icon: const Icon(Icons.logout), onPressed: aoSair),
         const SizedBox(width: 4),
       ],
-      flexibleSpace: FlexibleSpaceBar(
-        collapseMode: CollapseMode.pin,
-        background: DecoratedBox(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Cores.marca, Cores.marcaEscura],
-            ),
-          ),
-          child: Stack(
-            children: [
-              // QR Code grande e apagado ao fundo, só de enfeite.
-              Positioned(
-                right: -28,
-                bottom: -36,
-                child: Icon(Icons.qr_code_2, size: 190, color: Colors.white.withValues(alpha: 0.06)),
+      flexibleSpace: LayoutBuilder(
+        builder: (context, restricoes) => FlexibleSpaceBar(
+          collapseMode: CollapseMode.pin,
+          background: DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Cores.marca, Cores.marcaEscura],
               ),
-              SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, kToolbarHeight + 2, 20, 18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Text(
-                        [if (primeiroNome != null) 'Olá, $primeiroNome', hoje].join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: texto.bodyMedium?.copyWith(color: Colors.white70),
+            ),
+            child: Stack(
+              children: [
+                // QR Code grande e apagado ao fundo, só de enfeite.
+                Positioned(
+                  right: -28,
+                  bottom: -36,
+                  child: Icon(Icons.qr_code_2, size: 190, color: Colors.white.withValues(alpha: 0.06)),
+                ),
+                // Some aos poucos ao encolher, para não passar por baixo do título.
+                Opacity(
+                  opacity: _visibilidade(context, restricoes.maxHeight, alturaAberta),
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, kToolbarHeight + 2, 20, 18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text(
+                            [if (primeiroNome != null) 'Olá, $primeiroNome', hoje].join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: texto.bodyMedium?.copyWith(color: Colors.white70),
+                          ),
+                          if (local != null) ...[
+                            const SizedBox(height: 12),
+                            _LocalAtual(local, aoTrocar: aoTrocarLocal),
+                          ] else if (usuario != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              usuario!.organizacaoNome,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: texto.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                            ),
+                          ],
+                        ],
                       ),
-                      if (local != null) ...[
-                        const SizedBox(height: 12),
-                        _LocalAtual(local, aoTrocar: aoTrocarLocal),
-                      ] else if (usuario != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          usuario!.organizacaoNome,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: texto.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+
+  /// 1 com o cabeçalho aberto; chega a 0 um pouco antes de ele fechar.
+  static double _visibilidade(BuildContext context, double altura, double alturaAberta) {
+    final fechado = kToolbarHeight + MediaQuery.paddingOf(context).top;
+    final aberto = alturaAberta + MediaQuery.paddingOf(context).top;
+    final aberturaAtual = ((altura - fechado) / (aberto - fechado)).clamp(0.0, 1.0);
+    return ((aberturaAtual - 0.4) / 0.6).clamp(0.0, 1.0);
   }
 }
 

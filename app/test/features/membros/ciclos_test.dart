@@ -57,7 +57,13 @@ void main() {
     await rolarAte(tester, find.text('Motivo: Pagamento estornado'));
     expect(find.text('Motivo: Pagamento estornado'), findsOneWidget);
 
-    await rolarAte(tester, find.text('Desbloquear carteirinha'));
+    // O botão ficou lá em cima: rola de volta para o topo.
+    await tester.scrollUntilVisible(
+      find.text('Desbloquear carteirinha'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Desbloquear carteirinha'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Desbloquear'));

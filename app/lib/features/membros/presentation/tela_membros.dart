@@ -199,7 +199,9 @@ class _TelaMembrosState extends State<TelaMembros> {
               child: RefreshIndicator(
                 onRefresh: _carregar,
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                  padding:
+                      const EdgeInsets.fromLTRB(16, 8, 16, 96) +
+                      EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),

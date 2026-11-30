@@ -140,7 +140,9 @@ class _TelaPlanosState extends State<TelaPlanos> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            padding:
+                const EdgeInsets.fromLTRB(16, 8, 16, 96) +
+                EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),

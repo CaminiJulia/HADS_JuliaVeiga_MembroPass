@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -54,6 +55,17 @@ export class MembrosController {
     @Body() dados: SalvarMembroDto,
   ) {
     return this.membros.editar(usuario.organizacaoId, id, dados);
+  }
+
+  // Exclui o membro de vez (carteirinha, pagamentos e entradas). Para só
+  // suspender o acesso, use a desativação.
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  excluir(
+    @Usuario() usuario: UsuarioLogado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.membros.excluir(usuario, id);
   }
 
   @Patch(':id/status')

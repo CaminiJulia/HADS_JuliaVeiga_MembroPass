@@ -152,7 +152,9 @@ class _TelaUnidadesState extends State<TelaUnidades> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            padding:
+                const EdgeInsets.fromLTRB(16, 8, 16, 96) +
+                EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
             children: [
               Wrap(
                 spacing: 8,

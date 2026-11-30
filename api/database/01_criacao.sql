@@ -18,7 +18,8 @@ CREATE TYPE acao_auditoria AS ENUM (
     'LIBERACAO_CICLO', 'BLOQUEIO_MANUAL', 'DESBLOQUEIO',
     'DESATIVACAO_MEMBRO', 'REATIVACAO_MEMBRO', 'EDICAO_PLANO',
     'CADASTRO_OPERADOR', 'EDICAO_OPERADOR', 'DESATIVACAO_OPERADOR',
-    'REATIVACAO_OPERADOR', 'NOVA_SENHA_OPERADOR'
+    'REATIVACAO_OPERADOR', 'NOVA_SENHA_OPERADOR',
+    'EXCLUSAO_MEMBRO', 'EXCLUSAO_OPERADOR'
 );
 
 -- RF03 e RF17: a organização e a identidade visual aplicada a todas as carteirinhas.
@@ -223,7 +224,8 @@ CREATE TABLE unidade_evento_plano (
 CREATE TABLE checkin (
     id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     organizacao_id     UUID NOT NULL REFERENCES organizacao (id),
-    operador_id        UUID NOT NULL REFERENCES operador (id),
+    -- NULL quando o operador foi excluído: a leitura continua no histórico.
+    operador_id        UUID REFERENCES operador (id) ON DELETE SET NULL,
     unidade_evento_id  UUID REFERENCES unidade_evento (id) ON DELETE SET NULL,
     local_nome         VARCHAR(150) NOT NULL,
     -- NULL quando o QR Code ou o número não é de nenhuma carteirinha da organização.

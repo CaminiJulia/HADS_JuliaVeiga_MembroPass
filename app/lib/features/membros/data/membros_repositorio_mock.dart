@@ -138,6 +138,9 @@ class MembrosRepositorioMock implements MembrosRepositorio {
     ));
   }
 
+  @override
+  Future<void> excluir(String id) async => _membros.removeAt(_indice(id));
+
   Membro _alterar(String id, Membro Function(Membro) alteracao) {
     final i = _indice(id);
     return _membros[i] = alteracao(_membros[i]);

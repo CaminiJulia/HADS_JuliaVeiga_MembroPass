@@ -53,7 +53,7 @@ class _TelaAuditoriaState extends State<TelaAuditoria> {
           : RefreshIndicator(
               onRefresh: _carregar,
               child: ListView.separated(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(16) + EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
                 itemCount: registros.length,
                 separatorBuilder: (_, _) => const Divider(height: 1),
                 itemBuilder: (_, i) => ItemAuditoria(registros[i]),

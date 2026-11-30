@@ -116,39 +116,47 @@ class _TelaOperadoresState extends State<TelaOperadores> {
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: AvatarPerfil(iniciais: operador.iniciais, foto: operador.foto),
-              title: Text(operador.nome, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text(operador.email),
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.edit_outlined),
-              title: const Text('Editar dados'),
-              onTap: () => Navigator.pop(context, 'editar'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.key_outlined),
-              title: const Text('Gerar nova senha provisória'),
-              subtitle: const Text('Para quando o operador esquecer a senha'),
-              onTap: () => Navigator.pop(context, 'senha'),
-            ),
-            ListTile(
-              leading: Icon(
-                operador.ativo ? Icons.person_off_outlined : Icons.person_add_alt_outlined,
-                color: operador.ativo ? Cores.erro : Cores.sucesso,
+        // Rola em telas baixas, em vez de cortar as últimas opções.
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: AvatarPerfil(iniciais: operador.iniciais, foto: operador.foto),
+                title: Text(operador.nome, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(operador.email),
               ),
-              title: Text(
-                operador.ativo ? 'Desativar acesso' : 'Reativar acesso',
-                style: TextStyle(color: operador.ativo ? Cores.erro : Cores.sucesso),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: const Text('Editar dados'),
+                onTap: () => Navigator.pop(context, 'editar'),
               ),
-              onTap: () => Navigator.pop(context, 'status'),
-            ),
-            const SizedBox(height: 8),
-          ],
+              ListTile(
+                leading: const Icon(Icons.key_outlined),
+                title: const Text('Gerar nova senha provisória'),
+                subtitle: const Text('Para quando o operador esquecer a senha'),
+                onTap: () => Navigator.pop(context, 'senha'),
+              ),
+              ListTile(
+                leading: Icon(
+                  operador.ativo ? Icons.person_off_outlined : Icons.person_add_alt_outlined,
+                  color: operador.ativo ? Cores.erro : Cores.sucesso,
+                ),
+                title: Text(
+                  operador.ativo ? 'Desativar acesso' : 'Reativar acesso',
+                  style: TextStyle(color: operador.ativo ? Cores.erro : Cores.sucesso),
+                ),
+                onTap: () => Navigator.pop(context, 'status'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: Cores.erro),
+                title: const Text('Excluir operador', style: TextStyle(color: Cores.erro)),
+                onTap: () => Navigator.pop(context, 'excluir'),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -160,6 +168,29 @@ class _TelaOperadoresState extends State<TelaOperadores> {
         await _novaSenha(operador);
       case 'status':
         await _alterarStatus(operador);
+      case 'excluir':
+        await _excluir(operador);
+    }
+  }
+
+  Future<void> _excluir(Operador operador) async {
+    final confirmou = await confirmar(
+      context,
+      titulo: 'Excluir ${operador.nome}?',
+      mensagem:
+          'A conta é apagada de vez e o operador não consegue mais entrar. '
+          'As leituras que ele já fez continuam no histórico.\n\n'
+          'Para só suspender o acesso, use "Desativar acesso".',
+      acao: 'Excluir',
+    );
+    if (!confirmou) return;
+    try {
+      await _repositorio.excluir(operador.id);
+      if (!mounted) return;
+      avisar(context, '${operador.nome} excluído.');
+      await _carregar();
+    } catch (e) {
+      if (mounted) avisar(context, mensagemDeErro(e));
     }
   }
 
@@ -183,7 +214,9 @@ class _TelaOperadoresState extends State<TelaOperadores> {
           : RefreshIndicator(
               onRefresh: _carregar,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                padding:
+                    const EdgeInsets.fromLTRB(16, 8, 16, 96) +
+                    EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
                 children: [
                   const CaixaInfo(
                     'Operadores entram no app só para validar o check-in das carteirinhas '

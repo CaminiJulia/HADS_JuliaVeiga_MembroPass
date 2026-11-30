@@ -108,6 +108,42 @@ void main() {
     expect(find.text('Confirmar pagamento'), findsNothing);
   });
 
+  testWidgets('exclui pelo detalhe, com confirmação, e volta para a lista', (tester) async {
+    await abrirMembros(tester);
+    await tester.tap(find.text('Marina Membro'));
+    await tester.pumpAndSettle();
+
+    await rolarAte(tester, find.byKey(const Key('botao-excluir-membro')));
+    await tester.tap(find.byKey(const Key('botao-excluir-membro')));
+    await tester.pumpAndSettle();
+    expect(find.text('Excluir Marina Membro?'), findsOneWidget);
+
+    // Cancelar não apaga nada.
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.text('membro@membropass.dev'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('botao-excluir-membro')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cadastro de Marina Membro excluído.'), findsOneWidget);
+    expect(find.text('Marina Membro'), findsNothing);
+    expect(find.text('2 membros'), findsOneWidget);
+  });
+
+  testWidgets('edita pelo botão "Editar dados" do detalhe', (tester) async {
+    await abrirMembros(tester);
+    await tester.tap(find.text('Marina Membro'));
+    await tester.pumpAndSettle();
+
+    await rolarAte(tester, find.byKey(const Key('botao-editar-membro')));
+    await tester.tap(find.byKey(const Key('botao-editar-membro')));
+    await tester.pumpAndSettle();
+    expect(find.text('Editar membro'), findsOneWidget);
+  });
+
   group('Membro.situacao', () {
     final hoje = DateTime(2026, 6, 15);
     Membro membro({int venceEm = 30, bool ativo = true, StatusCarteirinha status = StatusCarteirinha.ativa}) => Membro(

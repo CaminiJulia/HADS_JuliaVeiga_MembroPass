@@ -11,6 +11,8 @@ void main() {
   Future<void> acao(WidgetTester tester, String nome, String acao) async {
     await tester.tap(find.text(nome));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text(acao));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(acao));
     await tester.pumpAndSettle();
   }
@@ -93,5 +95,16 @@ void main() {
     await tester.tap(find.text('Reativar'));
     await tester.pumpAndSettle();
     expect(find.text('Inativo'), findsNothing);
+  });
+
+  testWidgets('exclui um operador com confirmação', (tester) async {
+    await abrirOperadores(tester);
+    await acao(tester, 'Otávio Operador', 'Excluir operador');
+    expect(find.text('Excluir Otávio Operador?'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Otávio Operador excluído.'), findsOneWidget);
+    expect(find.text('Otávio Operador'), findsNothing);
   });
 }

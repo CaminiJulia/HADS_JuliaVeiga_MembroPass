@@ -12,7 +12,9 @@ export type AcaoAuditoria =
   | 'EDICAO_OPERADOR'
   | 'DESATIVACAO_OPERADOR'
   | 'REATIVACAO_OPERADOR'
-  | 'NOVA_SENHA_OPERADOR';
+  | 'NOVA_SENHA_OPERADOR'
+  | 'EXCLUSAO_MEMBRO'
+  | 'EXCLUSAO_OPERADOR';
 
 export interface RegistroAuditoria {
   id: string;

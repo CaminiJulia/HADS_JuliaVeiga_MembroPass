@@ -10,6 +10,9 @@ abstract interface class MembrosRepositorio {
   Future<Membro> editar(String id, DadosMembro dados);
   Future<Membro> alterarAtivo(String id, {required bool ativo, String? justificativa});
 
+  /// Apaga o membro de vez, com a carteirinha e o histórico de entradas.
+  Future<void> excluir(String id);
+
   /// Confirma o pagamento feito em [dataPagamento] e libera um novo ciclo.
   Future<Membro> confirmarPagamento(String id, DateTime dataPagamento);
   Future<Membro> bloquear(String id, String justificativa);

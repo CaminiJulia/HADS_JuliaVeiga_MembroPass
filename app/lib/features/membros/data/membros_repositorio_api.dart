@@ -38,6 +38,9 @@ class MembrosRepositorioApi implements MembrosRepositorio {
   );
 
   @override
+  Future<void> excluir(String id) => _api.delete('/membros/$id');
+
+  @override
   Future<Membro> confirmarPagamento(String id, DateTime dataPagamento) async =>
       _membro(await _api.post('/membros/$id/liberar-ciclo', {'dataPagamento': Datas.paraApi(dataPagamento)}));
 

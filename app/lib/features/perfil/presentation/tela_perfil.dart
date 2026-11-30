@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../core/tema/cores.dart';
 import '../../../core/validacao/validadores.dart';
 import '../../../core/widgets/componentes.dart';
+import '../../../core/widgets/recorte_foto.dart';
 import '../../auth/presentation/sair.dart';
 import '../domain/perfil.dart';
 import 'avatar_perfil.dart';
@@ -131,21 +132,24 @@ class _TelaPerfilState extends State<TelaPerfil> {
   Future<void> _escolherFoto(ImageSource origem) async {
     final arquivo = await ImagePicker().pickImage(
       source: origem,
-      maxWidth: 512,
-      maxHeight: 512,
-      imageQuality: 85,
+      maxWidth: 1600,
+      maxHeight: 1600,
+      imageQuality: 90,
       preferredCameraDevice: CameraDevice.front,
     );
-    if (arquivo == null) return;
-    final bytes = await arquivo.readAsBytes();
+    if (arquivo == null || !mounted) return;
+    // Enquadrar a foto no círculo antes de usar.
+    final original = await arquivo.readAsBytes();
     if (!mounted) return;
+    final bytes = await recortarFoto(context, original);
+    if (bytes == null || !mounted) return;
     if (bytes.length > TelaPerfil.tamanhoMaximoFoto) {
       avisar(context, 'A foto pode ter no máximo 512 KB.');
       return;
     }
     setState(() {
       _foto = bytes;
-      _fotoTipo = arquivo.name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+      _fotoTipo = 'image/jpeg';
       _fotoAlterada = true;
     });
   }

@@ -102,7 +102,8 @@ class _TelaPainelAdminState extends State<TelaPainelAdmin> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 760),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+                    // Embaixo, também o espaço da barra de navegação do sistema.
+                    padding: EdgeInsets.fromLTRB(16, 20, 16, 32 + MediaQuery.paddingOf(context).bottom),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [

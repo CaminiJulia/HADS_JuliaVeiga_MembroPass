@@ -155,6 +155,24 @@ export class OperadoresService {
     return this.buscar(usuario.organizacaoId, id);
   }
 
+  // Apaga a conta. As leituras feitas por ele ficam, sem o operador
+  // (checkin.operador_id vira NULL pela chave estrangeira).
+  async excluir(usuario: UsuarioLogado, id: string) {
+    const operador = await this.buscar(usuario.organizacaoId, id);
+    await this.banco.transacao(async (consultar) => {
+      await consultar(
+        'DELETE FROM operador WHERE organizacao_id = $1 AND id = $2',
+        [usuario.organizacaoId, id],
+      );
+      await registrarAuditoria(consultar, usuario, {
+        acao: 'EXCLUSAO_OPERADOR',
+        entidade: 'operador',
+        entidadeId: id,
+        descricao: `Operador ${operador.nome} (${operador.email}) excluído. As leituras feitas por ele continuam no histórico.`,
+      });
+    });
+  }
+
   // O operador esqueceu a senha: o administrador gera outra provisória. A
   // antiga deixa de funcionar e as sessões abertas caem.
   async novaSenha(usuario: UsuarioLogado, id: string) {

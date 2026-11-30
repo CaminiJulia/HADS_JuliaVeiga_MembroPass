@@ -31,6 +31,9 @@ class OperadoresRepositorioApi implements OperadoresRepositorio {
   );
 
   @override
+  Future<void> excluir(String id) => _api.delete('/operadores/$id');
+
+  @override
   Future<SenhaGerada> novaSenha(String id) async {
     final json = await _api.post('/operadores/$id/nova-senha', const {}) as Map<String, dynamic>;
     return (senha: json['senhaProvisoria'] as String, emailEnviado: json['emailEnviado'] as bool? ?? false);
@@ -100,6 +103,9 @@ class OperadoresRepositorioMock implements OperadoresRepositorio {
 
   @override
   Future<SenhaGerada> novaSenha(String id) async => (senha: senhaProvisoria, emailEnviado: true);
+
+  @override
+  Future<void> excluir(String id) async => _operadores.removeWhere((o) => o.id == id);
 
   Operador _trocar(String id, Operador Function(Operador) mudar) {
     final i = _operadores.indexWhere((o) => o.id == id);
