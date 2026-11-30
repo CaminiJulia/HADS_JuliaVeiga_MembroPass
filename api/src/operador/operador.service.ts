@@ -25,6 +25,9 @@ interface LinhaLocal {
   localizacao: string | null;
   data_inicio: string | null;
   data_fim: string | null;
+  // Só na lista de locais (capa do evento ou foto da unidade).
+  imagem?: Buffer | null;
+  imagem_tipo?: string | null;
 }
 
 interface LinhaCarteirinha {
@@ -74,7 +77,7 @@ const SQL_CARTEIRINHA = `
 
 // Unidades sempre; eventos só nos dias do período.
 const SQL_LOCAIS_DE_HOJE = `
-  SELECT id, nome, tipo, localizacao, data_inicio, data_fim
+  SELECT id, nome, tipo, localizacao, data_inicio, data_fim, imagem, imagem_tipo
   FROM unidade_evento
   WHERE organizacao_id = $1
     AND (tipo = 'UNIDADE' OR (data_inicio <= $2 AND data_fim >= $2))
@@ -102,6 +105,8 @@ export class OperadorService {
       localizacao: l.localizacao,
       dataInicio: l.data_inicio,
       dataFim: l.data_fim,
+      imagem: l.imagem ? l.imagem.toString('base64') : null,
+      imagemTipo: l.imagem_tipo ?? null,
     }));
   }
 

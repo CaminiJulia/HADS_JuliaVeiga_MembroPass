@@ -331,7 +331,7 @@ class _Logo extends StatelessWidget {
   }
 }
 
-/// Foto do membro com moldura branca; sem foto, uma silhueta. No app do
+/// Foto do membro, sem moldura; sem foto, uma silhueta. No app do
 /// membro, um selo de câmera indica que dá para trocar.
 class _Foto extends StatelessWidget {
   const _Foto(this.c, {required this.largura, required this.altura, required this.redonda});
@@ -352,12 +352,16 @@ class _Foto extends StatelessWidget {
         color: Colors.white.withValues(alpha: 0.18),
         shape: redonda ? BoxShape.circle : BoxShape.rectangle,
         borderRadius: redonda ? null : BorderRadius.circular(16),
-        border: Border.all(color: Colors.white, width: 3),
+        // Com foto, sem moldura: a foto ocupa o espaço inteiro. Sem foto, um
+        // contorno discreto marca onde ela entra.
+        border: foto == null ? Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1.5) : null,
       ),
       clipBehavior: Clip.antiAlias,
       child: foto != null
           ? Image.memory(
               foto,
+              width: largura,
+              height: altura,
               fit: BoxFit.cover,
               gaplessPlayback: true,
               semanticLabel: 'Foto do membro',

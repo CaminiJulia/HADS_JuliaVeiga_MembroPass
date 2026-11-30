@@ -157,7 +157,7 @@ class _TelaAreaMembroState extends State<TelaAreaMembro> {
             selectedIcon: Icon(Icons.redeem),
             label: 'Benefícios',
           ),
-          NavigationDestination(icon: Icon(Icons.place_outlined), selectedIcon: Icon(Icons.place), label: 'Locais'),
+          NavigationDestination(icon: Icon(Icons.event_outlined), selectedIcon: Icon(Icons.event), label: 'Eventos'),
           NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Perfil'),
         ],
       ),

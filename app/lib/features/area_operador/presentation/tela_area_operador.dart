@@ -44,7 +44,16 @@ class _TelaAreaOperadorState extends State<TelaAreaOperador> {
   /// Foto e nome atualizados do operador; `null` até carregar.
   Perfil? _perfil;
 
+  /// Volta ao topo ao escolher o local, onde fica o botão de leitura.
+  final _rolagem = ScrollController();
+
   OperadorRepositorio get _repositorio => context.read<OperadorRepositorio>();
+
+  @override
+  void dispose() {
+    _rolagem.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -87,6 +96,7 @@ class _TelaAreaOperadorState extends State<TelaAreaOperador> {
       _registros = null;
       _filtro = _Filtro.todas;
     });
+    if (_rolagem.hasClients) _rolagem.jumpTo(0);
     _carregarRegistros();
   }
 
@@ -178,6 +188,7 @@ class _TelaAreaOperadorState extends State<TelaAreaOperador> {
         onRefresh: local == null ? _carregarLocais : _carregarRegistros,
         edgeOffset: 120,
         child: CustomScrollView(
+          controller: _rolagem,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             cabecalho,
@@ -243,7 +254,7 @@ class _TelaAreaOperadorState extends State<TelaAreaOperador> {
             ),
             if (eventos.isNotEmpty) ...[
               const _TituloSecao('Eventos de hoje', icone: Icons.celebration_outlined),
-              for (final l in eventos) ...[_OpcaoLocal(l, aoTocar: () => _escolher(l)), const SizedBox(height: 10)],
+              for (final l in eventos) ...[_CartaoEvento(l, aoTocar: () => _escolher(l)), const SizedBox(height: 14)],
             ],
             if (unidades.isNotEmpty) ...[
               const _TituloSecao('Unidades', icone: Icons.storefront_outlined),
@@ -482,14 +493,22 @@ class _LocalAtual extends StatelessWidget {
       ),
       child: Row(
         children: [
+          // Miniatura: a capa do local, quando houver.
           Container(
             width: 40,
             height: 40,
+            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(local.evento ? Icons.event : Icons.storefront_outlined, color: Colors.white, size: 22),
+            child: local.imagem != null
+                ? Image.memory(
+                    local.imagem!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const Icon(Icons.event, color: Colors.white, size: 22),
+                  )
+                : Icon(local.evento ? Icons.event : Icons.storefront_outlined, color: Colors.white, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -915,7 +934,249 @@ class _ItemLinhaDoTempo extends StatelessWidget {
   }
 }
 
-/// Unidade ou evento para escolher, com o endereço e o período.
+/// Cores da capa dos eventos sem imagem: o laranja que marca "evento" no app.
+const _degradeEvento = [Cores.alerta, Color(0xFFE2703A)];
+
+/// Evento de hoje em destaque: capa (imagem do evento ou degradê), folhinha
+/// com o dia, selo "Acontecendo agora" e o botão para começar a validar.
+class _CartaoEvento extends StatelessWidget {
+  const _CartaoEvento(this.evento, {required this.aoTocar});
+
+  final UnidadeEvento evento;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final texto = Theme.of(context).textTheme;
+    final e = evento;
+    final hoje = Datas.hoje();
+    final inicio = e.dataInicio;
+    final fim = e.dataFim;
+    final periodo = inicio != null && fim != null ? Datas.periodoPorExtenso(inicio, fim) : null;
+    // Evento de vários dias no último dia: vale avisar o operador.
+    final ultimoDia = fim != null && fim == hoje && inicio != fim;
+
+    return Material(
+      color: Cores.superficie,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: const BorderSide(color: Cores.borda),
+      ),
+      child: InkWell(
+        onTap: aoTocar,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 8,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _CapaEvento(e),
+                  // Escurece a base para o nome ficar legível em qualquer foto.
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: [0.35, 1],
+                        colors: [Colors.transparent, Color(0xB3000000)],
+                      ),
+                    ),
+                  ),
+                  Positioned(left: 14, top: 14, child: _Folhinha(hoje)),
+                  Positioned(
+                    right: 14,
+                    top: 14,
+                    child: _SeloCapa(
+                      texto: ultimoDia ? 'Último dia' : 'Acontecendo agora',
+                      cor: ultimoDia ? Cores.alerta : Cores.sucesso,
+                    ),
+                  ),
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: 12,
+                    child: Text(
+                      e.nome,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: texto.titleLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        shadows: const [Shadow(color: Colors.black54, blurRadius: 8)],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (periodo != null) _LinhaInfo(icone: Icons.event_outlined, texto: periodo),
+                  if (e.localizacao != null && e.localizacao!.isNotEmpty) ...[
+                    if (periodo != null) const SizedBox(height: 6),
+                    _LinhaInfo(icone: Icons.place_outlined, texto: e.localizacao!),
+                  ],
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    onPressed: aoTocar,
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                    icon: const Icon(Icons.qr_code_scanner, size: 20),
+                    label: const Text('Validar neste evento'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Imagem enviada pela organização ou, sem ela, o degradê com confetes.
+class _CapaEvento extends StatelessWidget {
+  const _CapaEvento(this.evento);
+
+  final UnidadeEvento evento;
+
+  @override
+  Widget build(BuildContext context) {
+    final imagem = evento.imagem;
+    if (imagem != null) {
+      return Image.memory(
+        imagem,
+        fit: BoxFit.cover,
+        semanticLabel: 'Imagem de ${evento.nome}',
+        errorBuilder: (_, _, _) => _CapaEvento(evento.semImagem),
+      );
+    }
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: _degradeEvento),
+      ),
+      child: LayoutBuilder(
+        builder: (context, r) => Stack(
+          children: [
+            Positioned(
+              right: -r.maxHeight * 0.12,
+              bottom: -r.maxHeight * 0.2,
+              child: Icon(Icons.celebration, size: r.maxHeight * 0.95, color: Colors.white.withValues(alpha: 0.16)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Folhinha de calendário com o dia de hoje.
+class _Folhinha extends StatelessWidget {
+  const _Folhinha(this.data);
+
+  final DateTime data;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 52,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 8, offset: const Offset(0, 3))],
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            color: Cores.alerta,
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Text(
+              Datas.mesAbreviado(data.month),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Text(
+              '${data.day}',
+              style: const TextStyle(color: Colors.black87, fontSize: 22, fontWeight: FontWeight.w900, height: 1.1),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Selo arredondado sobre a capa, com um ponto colorido.
+class _SeloCapa extends StatelessWidget {
+  const _SeloCapa({required this.texto, required this.cor});
+
+  final String texto;
+  final Color cor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: Cores.fundo.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: cor.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: cor, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            texto,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: cor, fontWeight: FontWeight.w800),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LinhaInfo extends StatelessWidget {
+  const _LinhaInfo({required this.icone, required this.texto});
+
+  final IconData icone;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icone, size: 16, color: Cores.textoSecundario),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            texto,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Cores.textoSecundario),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Unidade para escolher, com o endereço.
 class _OpcaoLocal extends StatelessWidget {
   const _OpcaoLocal(this.local, {required this.aoTocar});
 

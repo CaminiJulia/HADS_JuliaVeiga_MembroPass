@@ -224,7 +224,7 @@ void main() {
     expect(find.text('Desconto na farmácia'), findsOneWidget);
     expect(find.text('Nenhum plano vinculado'), findsNothing);
 
-    await tester.tap(find.text('Locais'));
+    await tester.tap(find.text('Eventos'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Sede Central'),
@@ -236,7 +236,7 @@ void main() {
 
   testWidgets('locais: eventos com contagem, filtros e detalhes', (tester) async {
     await entrarComoMembro(tester);
-    await tester.tap(find.text('Locais'));
+    await tester.tap(find.text('Eventos'));
     await tester.pumpAndSettle();
 
     expect(find.text('Onde usar'), findsOneWidget);

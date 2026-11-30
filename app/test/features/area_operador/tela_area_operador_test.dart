@@ -37,6 +37,9 @@ void main() {
   }
 
   Future<void> escolherSede(WidgetTester tester) async {
+    // A unidade fica abaixo do cartão do evento: rola até ela.
+    await tester.ensureVisible(find.text('Sede Central'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sede Central'));
     await tester.pumpAndSettle();
   }
