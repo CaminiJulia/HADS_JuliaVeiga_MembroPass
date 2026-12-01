@@ -96,7 +96,10 @@ export class MembrosService {
   // Cria o membro com uma senha provisória, devolvida só nesta resposta para
   // o administrador repassar e enviada por e-mail. No primeiro login, o app
   // pede uma senha nova. A carteirinha é emitida por trigger no banco.
-  async criar(organizacaoId: string, dados: SalvarMembroDto) {
+  // Saem dois e-mails: o aviso de conta criada (com o contato da
+  // administração, caso a senha não chegue) e o da senha provisória.
+  async criar(usuario: UsuarioLogado, dados: SalvarMembroDto) {
+    const { organizacaoId } = usuario;
     await exigirPlanoAtivo(this.banco.consultar, organizacaoId, dados.planoId);
     const senhaProvisoria = gerarSenha();
     const senhaHash = await bcrypt.hash(senhaProvisoria, 10);
@@ -117,10 +120,31 @@ export class MembrosService {
       ),
     );
     const membro = await this.buscar(organizacaoId, id);
-    const [org] = await this.banco.consultar<{ nome: string }>(
-      'SELECT nome FROM organizacao WHERE id = $1',
-      [organizacaoId],
+    const [org] = await this.banco.consultar<{
+      nome: string;
+      admin_nome: string | null;
+      admin_email: string | null;
+      admin_telefone: string | null;
+    }>(
+      `SELECT o.nome, a.nome AS admin_nome, a.email AS admin_email,
+              a.telefone AS admin_telefone
+       FROM organizacao o
+       LEFT JOIN administrador a ON a.id = $2 AND a.organizacao_id = o.id
+       WHERE o.id = $1`,
+      [organizacaoId, usuario.id],
     );
+    await this.email.enviarContaCriada({
+      para: membro.email,
+      nome: membro.nome,
+      organizacao: org.nome,
+      contato: org.admin_email
+        ? {
+            nome: org.admin_nome ?? org.nome,
+            email: org.admin_email,
+            telefone: org.admin_telefone,
+          }
+        : null,
+    });
     const emailEnviado = await this.email.enviarSenhaProvisoria({
       para: membro.email,
       nome: membro.nome,

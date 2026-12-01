@@ -77,6 +77,46 @@ export class EmailService {
     });
   }
 
+  // Primeiro e-mail ao membro novo: avisa que a conta existe e diz a quem
+  // recorrer se o e-mail com a senha provisória não chegar.
+  enviarContaCriada(d: {
+    para: string;
+    nome: string;
+    organizacao: string;
+    contato: { nome: string; email: string; telefone: string | null } | null;
+  }) {
+    const primeiroNome = d.nome.split(' ')[0];
+    const c = d.contato;
+    const contatoTexto = c
+      ? `\n\nContato da administração:\n${c.nome}\n${c.email}` +
+        (c.telefone ? `\n${c.telefone}` : '')
+      : '';
+    const contatoHtml = c
+      ? `<table style="margin:16px 0;border-collapse:collapse">
+           <tr><td style="padding:4px 12px 4px 0;color:#666">Administração</td><td><b>${escapar(c.nome)}</b></td></tr>
+           <tr><td style="padding:4px 12px 4px 0;color:#666">E-mail</td><td><a href="mailto:${escapar(c.email)}">${escapar(c.email)}</a></td></tr>
+           ${c.telefone ? `<tr><td style="padding:4px 12px 4px 0;color:#666">Telefone</td><td>${escapar(c.telefone)}</td></tr>` : ''}
+         </table>`
+      : '';
+    return this.enviar({
+      para: d.para,
+      assunto: `Sua conta no MembroPass foi criada - ${d.organizacao}`,
+      texto:
+        `Olá, ${primeiroNome}!\n\n${d.organizacao} criou a sua conta no MembroPass, ` +
+        'o app da sua carteirinha digital de membro.\n\n' +
+        'Em seguida você vai receber outro e-mail com a senha provisória para o primeiro acesso. ' +
+        'Se ele não chegar em alguns minutos (confira também o spam), entre em contato com a administração ' +
+        `de ${d.organizacao}.${contatoTexto}`,
+      html: modelo(
+        `Olá, ${escapar(primeiroNome)}!`,
+        `<p><b>${escapar(d.organizacao)}</b> criou a sua conta no MembroPass, o app da sua carteirinha digital de membro.</p>
+         <p>Em seguida você vai receber <b>outro e-mail com a senha provisória</b> para o primeiro acesso.</p>
+         <p>Se ele não chegar em alguns minutos (confira também a caixa de spam), entre em contato com a administração de <b>${escapar(d.organizacao)}</b>.</p>
+         ${contatoHtml}`,
+      ),
+    });
+  }
+
   enviarSenhaProvisoria(d: {
     para: string;
     nome: string;

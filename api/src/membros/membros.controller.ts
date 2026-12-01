@@ -45,7 +45,7 @@ export class MembrosController {
 
   @Post()
   criar(@Usuario() usuario: UsuarioLogado, @Body() dados: SalvarMembroDto) {
-    return this.membros.criar(usuario.organizacaoId, dados);
+    return this.membros.criar(usuario, dados);
   }
 
   @Put(':id')
