@@ -109,7 +109,7 @@ npm run start:dev         # API em http://localhost:3000
 
 ### 3. App
 
-Com a API rodando e o emulador aberto:
+Com o emulador aberto:
 
 ```bash
 cd app
@@ -117,8 +117,9 @@ flutter pub get
 flutter run
 ```
 
-O app procura a API em `http://10.0.2.2:3000`, que é o computador visto de dentro do emulador Android.
-Para outro endereço: `flutter run --dart-define=API_URL=http://<endereço>:3000`.
+O app usa a API online (`https://membropass-api.onrender.com`) por padrão, então não precisa rodar a API local.
+Para usar a API local (passo 2): `flutter run --dart-define=API_URL=http://10.0.2.2:3000`
+(`10.0.2.2` é o computador visto de dentro do emulador Android).
 
 ### Contas de teste
 

@@ -9,9 +9,9 @@ class ClienteApi {
     : _urlBase = urlBase ?? urlPadrao,
       _cliente = cliente ?? http.Client();
 
-  /// Troque com `flutter run --dart-define=API_URL=...`. O padrão aponta
-  /// para o computador visto de dentro do emulador Android (10.0.2.2).
-  static const urlPadrao = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:3000');
+  /// O padrão é a API online (Render). Para usar a API local no emulador:
+  /// `flutter run --dart-define=API_URL=http://10.0.2.2:3000`.
+  static const urlPadrao = String.fromEnvironment('API_URL', defaultValue: 'https://membropass-api.onrender.com');
 
   final String _urlBase;
   final http.Client _cliente;
