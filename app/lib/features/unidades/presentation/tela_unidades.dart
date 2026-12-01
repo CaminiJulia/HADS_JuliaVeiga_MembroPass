@@ -10,17 +10,7 @@ import '../../planos/presentation/cor_plano.dart';
 import '../domain/unidade_evento.dart';
 import 'tela_formulario_unidade.dart';
 
-enum _Filtro {
-  todos('Todos'),
-  unidades('Unidades'),
-  eventos('Eventos');
-
-  const _Filtro(this.rotulo);
-
-  final String rotulo;
-}
-
-/// RF11: unidades e eventos da organização e os planos aceitos em cada um.
+/// RF11: eventos da organização e os planos aceitos em cada um.
 class TelaUnidades extends StatefulWidget {
   const TelaUnidades({super.key});
 
@@ -32,7 +22,6 @@ class _TelaUnidadesState extends State<TelaUnidades> {
   List<UnidadeEvento>? _locais;
   List<Plano> _planos = const [];
   String? _erro;
-  var _filtro = _Filtro.todos;
 
   UnidadesRepositorio get _repositorio => context.read<UnidadesRepositorio>();
 
@@ -73,7 +62,7 @@ class _TelaUnidadesState extends State<TelaUnidades> {
     final confirmou = await confirmar(
       context,
       titulo: 'Excluir "${local.nome}"?',
-      mensagem: 'Os operadores deixam de poder validar check-ins neste local.',
+      mensagem: 'Os operadores deixam de poder validar check-ins neste evento.',
       acao: 'Excluir',
     );
     if (!confirmou || !mounted) return;
@@ -90,13 +79,13 @@ class _TelaUnidadesState extends State<TelaUnidades> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Unidades e eventos')),
+      appBar: AppBar(title: const Text('Eventos')),
       floatingActionButton: _locais == null
           ? null
           : FloatingActionButton.extended(
               onPressed: () => _abrirFormulario(),
-              icon: const Icon(Icons.add_location_alt_outlined),
-              label: const Text('Novo local'),
+              icon: const Icon(Icons.add),
+              label: const Text('Novo evento'),
             ),
       body: _corpo(),
     );
@@ -109,26 +98,18 @@ class _TelaUnidadesState extends State<TelaUnidades> {
     if (locais.isEmpty) {
       return const AvisoTela(
         icone: Icons.place_outlined,
-        texto: 'Nenhuma unidade ou evento ainda.\nCadastre onde a carteirinha pode ser usada.',
+        texto: 'Nenhum evento ainda.\nCadastre onde a carteirinha pode ser usada.',
       );
     }
 
     final hoje = Datas.hoje();
-    final unidades = [
-      for (final l in locais)
-        if (!l.evento) l,
-    ];
-    // Eventos por data; os encerrados vão para o fim.
-    final eventos =
-        [
-          for (final l in locais)
-            if (l.evento) l,
-        ]..sort((a, b) {
-          final fimA = a.encerrado(hoje), fimB = b.encerrado(hoje);
-          if (fimA != fimB) return fimA ? 1 : -1;
-          return (a.dataInicio ?? hoje).compareTo(b.dataInicio ?? hoje);
-        });
-    final texto = Theme.of(context).textTheme;
+    // Por data; os encerrados vão para o fim.
+    final eventos = [...locais]
+      ..sort((a, b) {
+        final fimA = a.encerrado(hoje), fimB = b.encerrado(hoje);
+        if (fimA != fimB) return fimA ? 1 : -1;
+        return (a.dataInicio ?? hoje).compareTo(b.dataInicio ?? hoje);
+      });
 
     Widget cartao(UnidadeEvento l) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -156,45 +137,12 @@ class _TelaUnidadesState extends State<TelaUnidades> {
                 const EdgeInsets.fromLTRB(16, 8, 16, 96) +
                 EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
             children: [
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final f in _Filtro.values)
-                    ChoiceChip(
-                      key: Key('filtro-local-${f.name}'),
-                      showCheckmark: false,
-                      selected: f == _filtro,
-                      onSelected: (_) => setState(() => _filtro = f),
-                      label: Text(switch (f) {
-                        _Filtro.todos => '${f.rotulo} · ${locais.length}',
-                        _Filtro.unidades => '${f.rotulo} · ${unidades.length}',
-                        _Filtro.eventos => '${f.rotulo} · ${eventos.length}',
-                      }),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              if (_filtro != _Filtro.eventos && unidades.isNotEmpty) ...[
-                _TituloGrupo('Unidades', unidades.length),
-                for (final l in unidades) cartao(l),
-              ],
-              if (_filtro != _Filtro.unidades && eventos.isNotEmpty) ...[
-                _TituloGrupo('Eventos', eventos.length),
-                for (final l in eventos) cartao(l),
-              ],
-              if ((_filtro == _Filtro.unidades && unidades.isEmpty) || (_filtro == _Filtro.eventos && eventos.isEmpty))
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 32),
-                  child: Text(
-                    _filtro == _Filtro.unidades ? 'Nenhuma unidade cadastrada.' : 'Nenhum evento cadastrado.',
-                    textAlign: TextAlign.center,
-                    style: texto.bodyMedium?.copyWith(color: Cores.textoSecundario),
-                  ),
-                ),
+              _TituloGrupo('Eventos', eventos.length),
+              for (final l in eventos) cartao(l),
               const SizedBox(height: 4),
               const CaixaInfo(
-                'No check-in, o operador só aprova membros dos planos aceitos no local. '
-                'Em eventos, a carteirinha só vale dentro do período.',
+                'No check-in, o operador só aprova membros dos planos aceitos no evento, '
+                'e a carteirinha só vale dentro do período do evento.',
               ),
             ],
           ),
@@ -254,7 +202,7 @@ class _CartaoLocal extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Capa: foto do local ou banner do evento.
+          // Capa: banner do evento.
           if (imagem != null)
             AspectRatio(
               aspectRatio: 16 / 7,
@@ -265,7 +213,7 @@ class _CartaoLocal extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                local.evento && local.dataInicio != null ? _FolhaCalendario(local.dataInicio!) : const _IconeUnidade(),
+                local.dataInicio != null ? _FolhaCalendario(local.dataInicio!) : const _IconeEvento(),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -277,7 +225,7 @@ class _CartaoLocal extends StatelessWidget {
                         _SeloEvento(situacao, diasParaComecar: local.diasParaComecar(hoje)),
                       ],
                       const SizedBox(height: 8),
-                      if (local.evento && local.dataInicio != null && local.dataFim != null)
+                      if (local.dataInicio != null && local.dataFim != null)
                         _Detalhe(
                           icone: Icons.event_outlined,
                           texto: Datas.periodoPorExtenso(local.dataInicio!, local.dataFim!),
@@ -349,8 +297,9 @@ class _FolhaCalendario extends StatelessWidget {
   }
 }
 
-class _IconeUnidade extends StatelessWidget {
-  const _IconeUnidade();
+/// Para eventos ainda sem data (cadastrados antes, como local fixo).
+class _IconeEvento extends StatelessWidget {
+  const _IconeEvento();
 
   @override
   Widget build(BuildContext context) {
@@ -365,7 +314,7 @@ class _IconeUnidade extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: const Icon(Icons.storefront_outlined, color: Colors.white, size: 28),
+      child: const Icon(Icons.event_outlined, color: Colors.white, size: 28),
     );
   }
 }

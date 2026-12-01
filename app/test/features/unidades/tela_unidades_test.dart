@@ -6,43 +6,27 @@ import 'package:membropass/features/unidades/domain/unidade_evento.dart';
 import '../../ajuda.dart';
 
 void main() {
-  Future<void> abrirUnidades(WidgetTester tester) => entrarComoAdmin(tester, secao: 'Unidades e eventos');
+  Future<void> abrirUnidades(WidgetTester tester) => entrarComoAdmin(tester, secao: 'Eventos');
 
-  testWidgets('lista unidades com endereço e planos aceitos', (tester) async {
+  testWidgets('lista os eventos com endereço e planos aceitos, sem unidades', (tester) async {
     await abrirUnidades(tester);
 
     expect(find.text('Sede Central'), findsOneWidget);
     expect(find.text('Rua das Flores, 100'), findsOneWidget);
-    expect(find.text('UNIDADES · 1'), findsOneWidget);
+    expect(find.text('EVENTOS · 1'), findsOneWidget);
+    expect(find.text('Unidade'), findsNothing);
     // Etiquetas dos planos aceitos.
     expect(find.text('Mensal'), findsOneWidget);
     expect(find.text('Anual'), findsOneWidget);
   });
 
-  testWidgets('cadastra unidade aceitando todos os planos ativos', (tester) async {
-    await abrirUnidades(tester);
-    await tester.tap(find.text('Novo local'));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(find.byKey(const Key('campo-nome-local')), 'Filial Norte');
-    expect(find.text('Foto do local'), findsOneWidget);
-    await rolarAte(tester, find.byKey(const Key('botao-salvar-local')));
-    await tester.tap(find.byKey(const Key('botao-salvar-local')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Filial Norte'), findsOneWidget);
-    expect(find.text('UNIDADES · 2'), findsOneWidget);
-    expect(find.text('Mensal'), findsNWidgets(2));
-  });
-
   testWidgets('evento exige período', (tester) async {
     await abrirUnidades(tester);
-    await tester.tap(find.text('Novo local'));
+    await tester.tap(find.text('Novo evento'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Evento'));
-    await tester.pumpAndSettle();
     expect(find.text('Banner do evento'), findsOneWidget);
+    expect(find.text('Unidade'), findsNothing);
     await tester.enterText(find.byKey(const Key('campo-nome-local')), 'Torneio');
     await tester.ensureVisible(find.byKey(const Key('botao-salvar-local')));
     await tester.tap(find.byKey(const Key('botao-salvar-local')));

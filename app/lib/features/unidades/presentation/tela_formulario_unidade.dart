@@ -26,7 +26,6 @@ class _TelaFormularioUnidadeState extends State<TelaFormularioUnidade> {
   final _formulario = GlobalKey<FormState>();
   late final _nome = TextEditingController(text: widget.local?.nome);
   late final _localizacao = TextEditingController(text: widget.local?.localizacao);
-  late var _tipo = widget.local?.tipo ?? TipoLocal.unidade;
   late DateTime? _inicio = widget.local?.dataInicio;
   late DateTime? _fim = widget.local?.dataFim;
 
@@ -105,12 +104,11 @@ class _TelaFormularioUnidadeState extends State<TelaFormularioUnidade> {
 
   Future<void> _salvar() async {
     if (_salvando || !_formulario.currentState!.validate()) return;
-    final evento = _tipo == TipoLocal.evento;
-    if (evento && (_inicio == null || _fim == null)) {
+    if (_inicio == null || _fim == null) {
       setState(() => _erro = 'Informe o início e o fim do evento.');
       return;
     }
-    if (evento && _fim!.isBefore(_inicio!)) {
+    if (_fim!.isBefore(_inicio!)) {
       setState(() => _erro = 'O fim do evento não pode ser antes do início.');
       return;
     }
@@ -123,10 +121,10 @@ class _TelaFormularioUnidadeState extends State<TelaFormularioUnidade> {
     final localizacao = _localizacao.text.trim();
     final dados = DadosUnidadeEvento(
       nome: _nome.text.trim(),
-      tipo: _tipo,
+      tipo: TipoLocal.evento,
       localizacao: localizacao.isEmpty ? null : localizacao,
-      dataInicio: evento ? _inicio : null,
-      dataFim: evento ? _fim : null,
+      dataInicio: _inicio,
+      dataFim: _fim,
       planoIds: _planoIds.toList(),
       manterImagem: !_imagemAlterada,
       imagem: _imagem,
@@ -149,10 +147,8 @@ class _TelaFormularioUnidadeState extends State<TelaFormularioUnidade> {
   Widget build(BuildContext context) {
     final texto = Theme.of(context).textTheme;
     final titulo = texto.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: Cores.tinta);
-    final evento = _tipo == TipoLocal.evento;
-
     return Scaffold(
-      appBar: AppBar(title: Text(_editando ? 'Editar local' : 'Novo local')),
+      appBar: AppBar(title: Text(_editando ? 'Editar evento' : 'Novo evento')),
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
@@ -166,19 +162,6 @@ class _TelaFormularioUnidadeState extends State<TelaFormularioUnidade> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (_erro != null) ...[AvisoErro(mensagem: _erro!), const SizedBox(height: 16)],
-                    SegmentedButton<TipoLocal>(
-                      segments: const [
-                        ButtonSegment(
-                          value: TipoLocal.unidade,
-                          icon: Icon(Icons.store_mall_directory_outlined),
-                          label: Text('Unidade'),
-                        ),
-                        ButtonSegment(value: TipoLocal.evento, icon: Icon(Icons.event_outlined), label: Text('Evento')),
-                      ],
-                      selected: {_tipo},
-                      onSelectionChanged: _salvando ? null : (s) => setState(() => _tipo = s.first),
-                    ),
-                    const SizedBox(height: 16),
                     TextFormField(
                       key: const Key('campo-nome-local'),
                       controller: _nome,
@@ -186,8 +169,8 @@ class _TelaFormularioUnidadeState extends State<TelaFormularioUnidade> {
                       textCapitalization: TextCapitalization.sentences,
                       maxLength: 150,
                       decoration: InputDecoration(
-                        labelText: evento ? 'Nome do evento' : 'Nome da unidade',
-                        hintText: evento ? 'Ex.: Torneio de Verão' : 'Ex.: Sede Central',
+                        labelText: 'Nome do evento',
+                        hintText: 'Ex.: Torneio de Verão',
                         counterText: '',
                       ),
                       validator: (v) => (v ?? '').trim().isEmpty ? 'Informe o nome.' : null,
@@ -204,7 +187,7 @@ class _TelaFormularioUnidadeState extends State<TelaFormularioUnidade> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Text(evento ? 'Banner do evento' : 'Foto do local', style: titulo),
+                    Text('Banner do evento', style: titulo),
                     const SizedBox(height: 4),
                     Text(
                       'Opcional. Aparece como capa do cartão; de preferência na horizontal.',
@@ -217,32 +200,30 @@ class _TelaFormularioUnidadeState extends State<TelaFormularioUnidade> {
                       aoEscolher: _escolherImagem,
                       aoRemover: _removerImagem,
                     ),
-                    if (evento) ...[
-                      const SizedBox(height: 20),
-                      Text('Período do evento', style: titulo),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: CampoData(
-                              rotulo: 'Início',
-                              data: _inicio,
-                              aoEscolher: _salvando ? null : () => _escolherData(inicio: true),
-                              aoLimpar: _salvando ? null : () => setState(() => _inicio = null),
-                            ),
+                    const SizedBox(height: 20),
+                    Text('Período do evento', style: titulo),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: CampoData(
+                            rotulo: 'Início',
+                            data: _inicio,
+                            aoEscolher: _salvando ? null : () => _escolherData(inicio: true),
+                            aoLimpar: _salvando ? null : () => setState(() => _inicio = null),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: CampoData(
-                              rotulo: 'Fim',
-                              data: _fim,
-                              aoEscolher: _salvando ? null : () => _escolherData(inicio: false),
-                              aoLimpar: _salvando ? null : () => setState(() => _fim = null),
-                            ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: CampoData(
+                            rotulo: 'Fim',
+                            data: _fim,
+                            aoEscolher: _salvando ? null : () => _escolherData(inicio: false),
+                            aoLimpar: _salvando ? null : () => setState(() => _fim = null),
                           ),
-                        ],
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 20),
                     Text('Planos aceitos', style: titulo),
                     const SizedBox(height: 4),

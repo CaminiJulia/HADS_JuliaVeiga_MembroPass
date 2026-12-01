@@ -20,14 +20,13 @@ class TelaPainelAdmin extends StatefulWidget {
   const TelaPainelAdmin({super.key});
 
   static const _associacao = [
-    _Secao('Membros', 'Cadastro, carteirinhas e situação', Icons.people_outline, Rotas.membros),
-    _Secao('Ciclos e bloqueios', 'Confirmar pagamentos e bloquear', Icons.event_repeat_outlined, Rotas.ciclos),
+    _Secao('Membros', 'Cadastro, pagamentos e bloqueios', Icons.people_outline, Rotas.membros),
     _Secao('Planos', 'Valores e duração dos ciclos', Icons.workspace_premium_outlined, Rotas.planos),
     _Secao('Benefícios', 'Descontos e parceiros', Icons.redeem_outlined, Rotas.beneficios),
   ];
 
   static const _organizacao = [
-    _Secao('Unidades e eventos', 'Onde a carteirinha é aceita', Icons.place_outlined, Rotas.unidades),
+    _Secao('Eventos', 'Onde a carteirinha é aceita', Icons.event_outlined, Rotas.unidades),
     _Secao('Operadores', 'Quem valida o check-in', Icons.badge_outlined, Rotas.operadores),
     _Secao('Identidade visual', 'Logo e cor da carteirinha', Icons.palette_outlined, Rotas.identidade),
     _Secao('Histórico de ações', 'Auditoria da organização', Icons.history, Rotas.auditoria),

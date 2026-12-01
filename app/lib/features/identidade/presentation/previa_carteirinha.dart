@@ -19,7 +19,7 @@ class DadosCarteirinha {
   });
 
   static const exemplo = DadosCarteirinha(
-    nomeMembro: 'Marina Membro',
+    nomeMembro: 'Nome do Membro',
     plano: 'Plano Mensal',
     validade: 'Válida até 23/11/2026',
     numero: '38F29DBA',

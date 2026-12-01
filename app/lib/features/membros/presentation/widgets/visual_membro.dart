@@ -37,7 +37,8 @@ class SeloSituacao extends StatelessWidget {
   }
 }
 
-/// Círculo com as iniciais, numa cor fixa por pessoa (calculada pelo nome).
+/// Foto do membro; sem foto, círculo com as iniciais numa cor fixa por
+/// pessoa (calculada pelo nome).
 class AvatarMembro extends StatelessWidget {
   const AvatarMembro(this.membro, {super.key, this.raio = 22});
 
@@ -60,6 +61,24 @@ class AvatarMembro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final foto = membro.foto;
+    if (foto != null) {
+      return ClipOval(
+        child: Image.memory(
+          foto,
+          width: raio * 2,
+          height: raio * 2,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+          semanticLabel: 'Foto de ${membro.nome}',
+          errorBuilder: (_, _, _) => _iniciais(),
+        ),
+      );
+    }
+    return _iniciais();
+  }
+
+  Widget _iniciais() {
     final cor = _cor;
     return CircleAvatar(
       radius: raio,

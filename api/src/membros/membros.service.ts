@@ -24,6 +24,9 @@ export interface Membro {
   planoCor: string | null;
   dataAdesao: string;
   status: 'ATIVO' | 'DESATIVADO' | 'CANCELADO';
+  /** Foto que o próprio membro colocou na carteirinha (base64). */
+  foto: string | null;
+  fotoTipo: string | null;
   carteirinha: {
     status: 'ATIVA' | 'BLOQUEADA' | 'INVALIDADA';
     dataVencimento: string;
@@ -42,6 +45,8 @@ interface LinhaMembro {
   plano_cor: string | null;
   data_adesao: string;
   status: Membro['status'];
+  foto: Buffer | null;
+  foto_tipo: string | null;
   carteirinha_status: Membro['carteirinha']['status'];
   data_vencimento: string;
   qr_versao: number;
@@ -50,6 +55,7 @@ interface LinhaMembro {
 const SQL_MEMBROS = `
   SELECT m.id, m.nome, m.email, m.telefone, m.plano_id, p.nome AS plano_nome,
          p.duracao_dias AS plano_duracao_dias, p.cor AS plano_cor, m.data_adesao, m.status,
+         m.foto, m.foto_tipo,
          c.status AS carteirinha_status, c.data_vencimento, c.qr_versao
   FROM membro m
   JOIN plano_associacao p ON p.id = m.plano_id
@@ -326,6 +332,8 @@ function paraMembro(linha: LinhaMembro): Membro {
     planoCor: linha.plano_cor,
     dataAdesao: linha.data_adesao,
     status: linha.status,
+    foto: linha.foto ? linha.foto.toString('base64') : null,
+    fotoTipo: linha.foto_tipo,
     carteirinha: {
       status: linha.carteirinha_status,
       dataVencimento: linha.data_vencimento,

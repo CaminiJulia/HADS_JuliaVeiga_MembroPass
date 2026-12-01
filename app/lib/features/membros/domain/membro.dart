@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import '../../../core/formatacao/datas.dart';
 
 /// Situação do membro como o administrador enxerga (RF05, RF07).
@@ -46,6 +49,7 @@ class Membro {
     required this.ativo,
     required this.carteirinha,
     this.telefone,
+    this.foto,
   });
 
   factory Membro.deJson(Map<String, dynamic> json) => Membro(
@@ -60,6 +64,7 @@ class Membro {
     dataAdesao: DateTime.parse(json['dataAdesao'] as String),
     ativo: json['status'] == 'ATIVO',
     carteirinha: Carteirinha.deJson(json['carteirinha'] as Map<String, dynamic>),
+    foto: json['foto'] == null ? null : base64Decode(json['foto'] as String),
   );
 
   /// Quantos dias antes do vencimento o membro aparece como "Vence em breve".
@@ -80,6 +85,9 @@ class Membro {
   final DateTime dataAdesao;
   final bool ativo;
   final Carteirinha carteirinha;
+
+  /// Foto que o próprio membro colocou na carteirinha; `null` se não tem.
+  final Uint8List? foto;
 
   SituacaoMembro situacao(DateTime hoje) {
     if (!ativo) return SituacaoMembro.desativado;
@@ -125,6 +133,7 @@ class Membro {
     dataAdesao: dataAdesao,
     ativo: ativo ?? this.ativo,
     carteirinha: carteirinha ?? this.carteirinha,
+    foto: foto,
   );
 
   /// Iniciais para o avatar: "Marina Membro" → "MM".

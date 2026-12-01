@@ -12,10 +12,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('"Ciclos e bloqueios" mostra só quem precisa de atenção', (tester) async {
-    await entrarComoAdmin(tester, secao: 'Ciclos e bloqueios');
+  testWidgets('o painel não tem mais a seção "Ciclos e bloqueios"', (tester) async {
+    await entrarComoAdmin(tester);
+    expect(find.text('Ciclos e bloqueios'), findsNothing);
+  });
 
-    expect(find.text('Ciclos e bloqueios'), findsOneWidget);
+  testWidgets('"Vencidos ou bloqueados" no painel mostra só quem precisa de atenção', (tester) async {
+    await entrarComoAdmin(tester, secao: 'Vencidos ou bloqueados');
+
+    expect(find.text('Precisam de atenção'), findsWidgets);
     expect(find.text('Bruno Souza'), findsOneWidget);
     expect(find.text('Carla Dias'), findsOneWidget);
     expect(find.text('Marina Membro'), findsNothing);

@@ -41,7 +41,7 @@ enum _Ordem {
 }
 
 /// RF06: membros da organização, com busca, filtro por situação e ordenação.
-/// Com [filtroInicial], abre já filtrada (ex.: a seção "Ciclos e bloqueios").
+/// Com [filtroInicial], abre já filtrada (ex.: ao tocar em "Vencidos ou bloqueados" no painel).
 class TelaMembros extends StatefulWidget {
   const TelaMembros({super.key, this.titulo = 'Membros', this.filtroInicial = FiltroMembros.todos});
 

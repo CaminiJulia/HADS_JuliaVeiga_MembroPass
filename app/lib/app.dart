@@ -58,7 +58,7 @@ class MembroPassApp extends StatelessWidget {
           Rotas.beneficios: (_) => const TelaBeneficios(),
           Rotas.membros: (_) => const TelaMembros(),
           // RF07: os membros que pedem atenção do administrador.
-          Rotas.ciclos: (_) => const TelaMembros(titulo: 'Ciclos e bloqueios', filtroInicial: FiltroMembros.atencao),
+          Rotas.ciclos: (_) => const TelaMembros(titulo: 'Precisam de atenção', filtroInicial: FiltroMembros.atencao),
           Rotas.auditoria: (_) => const TelaAuditoria(),
           Rotas.unidades: (_) => const TelaUnidades(),
           Rotas.operadores: (_) => const TelaOperadores(),
