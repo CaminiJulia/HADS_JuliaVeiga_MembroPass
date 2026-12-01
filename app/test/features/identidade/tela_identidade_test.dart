@@ -11,7 +11,10 @@ void main() {
   testWidgets('mostra a prévia com a cor padrão e contraste legível', (tester) async {
     await abrirIdentidade(tester);
 
-    expect(find.text('PRÉVIA DA CARTEIRINHA'), findsOneWidget);
+    expect(find.text('Associação'), findsOneWidget);
+    expect(find.text('LOGO DA ASSOCIAÇÃO'), findsOneWidget);
+    expect(find.text('NOME DA ASSOCIAÇÃO'), findsOneWidget);
+    expect(find.text('Carteirinha'), findsOneWidget);
     // No campo do nome e na prévia.
     expect(find.text('Clube Exemplo'), findsNWidgets(2));
     await rolarAte(tester, find.byKey(const Key('texto-contraste')));

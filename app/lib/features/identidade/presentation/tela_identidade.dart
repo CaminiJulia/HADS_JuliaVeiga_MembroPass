@@ -223,7 +223,49 @@ class _TelaIdentidadeState extends State<TelaIdentidade> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            const _TituloSecao('Nome da associação', topo: 0),
+            const _TituloGrupo('Associação', topo: 0),
+            const _TituloSecao('Logo da associação'),
+            CartaoItem(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                      child: _logo == null
+                          ? Icon(Icons.shield_outlined, color: _cor)
+                          : Image.memory(_logo!, fit: BoxFit.contain),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Logo', style: texto.titleSmall),
+                          Text('PNG ou JPEG, quadrado e com fundo transparente.', style: texto.bodySmall),
+                        ],
+                      ),
+                    ),
+                    if (_logo != null)
+                      IconButton(
+                        tooltip: 'Remover logo',
+                        onPressed: _salvando ? null : _removerLogo,
+                        color: Cores.erro,
+                        icon: const Icon(Icons.delete_outline),
+                      ),
+                    OutlinedButton(
+                      onPressed: _salvando ? null : _escolherLogo,
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
+                      child: Text(_logo == null ? 'Escolher' : 'Trocar'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const _TituloSecao('Nome da associação'),
             TextField(
               key: const Key('campo-nome-associacao'),
               controller: _nome,
@@ -239,11 +281,11 @@ class _TelaIdentidadeState extends State<TelaIdentidade> {
             ),
             const SizedBox(height: 8),
             Text(
-              'O nome, a logo e a cor principal aparecem no app inteiro do membro: '
-              'no topo das telas, nos botões e na carteirinha.',
+              'A logo e o nome aparecem no topo de todas as telas do app do membro e na carteirinha.',
               style: texto.bodySmall,
             ),
-            const _TituloSecao('Prévia da carteirinha'),
+            const _TituloGrupo('Carteirinha'),
+            const _TituloSecao('Prévia', topo: 8),
             // Em pé, como no app do membro; aqui um pouco menor, para caber o resto.
             Center(child: SizedBox(width: 250, child: previa(_modelo))),
             const SizedBox(height: 10),
@@ -353,46 +395,10 @@ class _TelaIdentidadeState extends State<TelaIdentidade> {
             ),
             const SizedBox(height: 12),
             _IndicadorContraste(principal: _cor, segunda: segunda),
-            const _TituloSecao('Logo'),
-            CartaoItem(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-                      child: _logo == null
-                          ? Icon(Icons.shield_outlined, color: _cor)
-                          : Image.memory(_logo!, fit: BoxFit.contain),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Logo da organização', style: texto.titleSmall),
-                          Text('PNG ou JPEG, quadrado e com fundo transparente.', style: texto.bodySmall),
-                        ],
-                      ),
-                    ),
-                    if (_logo != null)
-                      IconButton(
-                        tooltip: 'Remover logo',
-                        onPressed: _salvando ? null : _removerLogo,
-                        color: Cores.erro,
-                        icon: const Icon(Icons.delete_outline),
-                      ),
-                    OutlinedButton(
-                      onPressed: _salvando ? null : _escolherLogo,
-                      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
-                      child: Text(_logo == null ? 'Escolher' : 'Trocar'),
-                    ),
-                  ],
-                ),
-              ),
+            const SizedBox(height: 8),
+            Text(
+              'A cor principal também colore o app inteiro do membro: fundo, botões e abas.',
+              style: texto.bodySmall,
             ),
           ],
         ),
@@ -578,6 +584,22 @@ class _IndicadorContraste extends StatelessWidget {
 }
 
 /// Título de seção em caixa alta.
+/// Título de cada bloco da tela (Associação, Carteirinha).
+class _TituloGrupo extends StatelessWidget {
+  const _TituloGrupo(this.texto, {this.topo = 36});
+
+  final String texto;
+  final double topo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(4, topo, 4, 4),
+      child: Text(texto, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+    );
+  }
+}
+
 class _TituloSecao extends StatelessWidget {
   const _TituloSecao(this.texto, {this.topo = 28});
 
