@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/formatacao/datas.dart';
 import '../../../core/tema/cores.dart';
+import '../../../core/tema/paleta.dart';
 import '../../../core/widgets/componentes.dart';
 import '../domain/carteirinha_membro.dart';
 import 'campos_membro.dart';
@@ -176,7 +177,7 @@ class _TelaPrimeiroAcessoState extends State<TelaPrimeiroAcesso> {
       const SizedBox(height: 6),
       Text(
         'Antes de usar a carteirinha, confira e complete seus dados. É rápido e só precisa ser feito uma vez.',
-        style: texto.bodyMedium?.copyWith(color: Cores.textoSecundario, height: 1.4),
+        style: texto.bodyMedium?.copyWith(color: Paleta.of(context).textoSecundario, height: 1.4),
       ),
       const SizedBox(height: 16),
       const _AvisoVeracidade(),
@@ -197,7 +198,7 @@ class _TelaPrimeiroAcessoState extends State<TelaPrimeiroAcesso> {
             ? 'Escolha uma foto para a carteirinha.'
             : 'Foto recente, de frente, com o rosto visível (sem boné ou óculos escuros).',
         textAlign: TextAlign.center,
-        style: texto.bodySmall?.copyWith(color: semFoto ? Cores.erro : Cores.textoSecundario),
+        style: texto.bodySmall?.copyWith(color: semFoto ? Cores.erro : Paleta.of(context).textoSecundario),
       ),
 
       const TituloSecaoMembro('Dados pessoais'),
@@ -255,9 +256,9 @@ class _TelaPrimeiroAcessoState extends State<TelaPrimeiroAcesso> {
       const SizedBox(height: 24),
       Container(
         decoration: BoxDecoration(
-          color: Cores.superficie,
+          color: Paleta.of(context).superficie,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: _declarou ? Cores.primaria.withValues(alpha: 0.6) : Cores.borda),
+          border: Border.all(color: _declarou ? Paleta.of(context).primaria.withValues(alpha: 0.6) : Paleta.of(context).borda),
         ),
         child: CheckboxListTile(
           key: const Key('declaracao-veracidade'),
@@ -307,7 +308,7 @@ class _AvisoVeracidade extends StatelessWidget {
                 Text(
                   'A associação confere estes dados. Se alguma informação for falsa, '
                   'você corre o risco de ser expulso(a) e perder a carteirinha.',
-                  style: texto.bodySmall?.copyWith(color: Cores.tinta, height: 1.4),
+                  style: texto.bodySmall?.copyWith(color: Paleta.of(context).tinta, height: 1.4),
                 ),
               ],
             ),

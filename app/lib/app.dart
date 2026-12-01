@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'core/rotas.dart';
+import 'core/tema/paleta.dart';
 import 'core/tema/tema.dart';
 import 'features/area_membro/presentation/tela_area_membro.dart';
 import 'features/area_operador/presentation/leitor_qr.dart';
@@ -38,11 +39,16 @@ class MembroPassApp extends StatelessWidget {
         ...repositorios.providers,
         Provider<LeitorQr>.value(value: leitorQr),
         ChangeNotifierProvider(create: (_) => LoginController(repositorios.auth, LimitadorTentativas())),
+        ChangeNotifierProvider(create: (_) => MarcaDoApp()),
       ],
-      child: MaterialApp(
+      // Com um membro logado, o app inteiro usa a cor da associação (RF17).
+      builder: (context, _) => MaterialApp(
         title: 'MembroPass',
         debugShowCheckedModeBanner: false,
-        theme: criarTema(),
+        theme: switch (context.watch<MarcaDoApp>().cor) {
+          final cor? => criarTema(paleta: Paleta.daMarca(cor)),
+          null => criarTema(),
+        },
         // Calendários e textos padrão do Flutter em português.
         locale: const Locale('pt', 'BR'),
         supportedLocales: const [Locale('pt', 'BR')],

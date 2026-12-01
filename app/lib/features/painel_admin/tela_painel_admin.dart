@@ -28,7 +28,7 @@ class TelaPainelAdmin extends StatefulWidget {
   static const _organizacao = [
     _Secao('Eventos', 'Onde a carteirinha é aceita', Icons.event_outlined, Rotas.unidades),
     _Secao('Operadores', 'Quem valida o check-in', Icons.badge_outlined, Rotas.operadores),
-    _Secao('Identidade visual', 'Logo e cor da carteirinha', Icons.palette_outlined, Rotas.identidade),
+    _Secao('Personalização', 'Nome, logo e cores do app do membro', Icons.palette_outlined, Rotas.identidade),
     _Secao('Histórico de ações', 'Auditoria da organização', Icons.history, Rotas.auditoria),
   ];
 

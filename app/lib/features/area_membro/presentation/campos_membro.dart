@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/tema/cores.dart';
+import '../../../core/tema/paleta.dart';
 import '../../../core/widgets/componentes.dart';
 import '../../../core/widgets/recorte_foto.dart';
 import '../../perfil/domain/perfil.dart';
@@ -97,7 +98,7 @@ class FotoMembroEditavel extends StatelessWidget {
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: erro ? Cores.erro : Cores.primaria.withValues(alpha: 0.5), width: 2),
+                border: Border.all(color: erro ? Cores.erro : Paleta.of(context).primaria.withValues(alpha: 0.5), width: 2),
               ),
               child: AvatarPerfil(iniciais: iniciais, foto: foto, tamanho: 112),
             ),
@@ -107,11 +108,11 @@ class FotoMembroEditavel extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Cores.primaria,
+                  color: Paleta.of(context).primaria,
                   shape: BoxShape.circle,
-                  border: Border.all(color: Cores.fundo, width: 3),
+                  border: Border.all(color: Paleta.of(context).fundo, width: 3),
                 ),
-                child: const Icon(Icons.photo_camera, size: 18, color: Cores.noPrimaria),
+                child: Icon(Icons.photo_camera, size: 18, color: Paleta.of(context).noPrimaria),
               ),
             ),
           ],
@@ -134,7 +135,7 @@ class TituloSecaoMembro extends StatelessWidget {
       child: Text(
         texto.toUpperCase(),
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: Cores.textoSecundario,
+          color: Paleta.of(context).textoSecundario,
           letterSpacing: 1.1,
           fontWeight: FontWeight.w700,
         ),

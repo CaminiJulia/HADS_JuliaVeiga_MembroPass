@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/formatacao/datas.dart';
 import '../../../core/tema/contraste.dart';
 import '../../../core/tema/cores.dart';
+import '../../../core/tema/paleta.dart';
 import '../../../core/widgets/componentes.dart';
 import '../../beneficios/domain/beneficio.dart';
 import '../../beneficios/presentation/logo_parceiro.dart';
@@ -44,7 +45,7 @@ class _AbaBeneficiosMembroState extends State<AbaBeneficiosMembro> {
     }
   }
 
-  Color get _cor => Contraste.lerHex(widget.organizacao?.corPrincipal ?? '') ?? Cores.marca;
+  Color get _cor => Contraste.lerHex(widget.organizacao?.corPrincipal ?? '') ?? Paleta.of(context).marca;
 
   Color get _corSecundaria =>
       Contraste.lerHex(widget.organizacao?.corSecundaria ?? '') ?? Color.lerp(_cor, Colors.black, 0.35)!;
@@ -94,12 +95,12 @@ class _AbaBeneficiosMembroState extends State<AbaBeneficiosMembro> {
                   padding: const EdgeInsets.fromLTRB(24, 48, 24, 0),
                   child: Column(
                     children: [
-                      const Icon(Icons.redeem_outlined, size: 48, color: Cores.textoSecundario),
+                      Icon(Icons.redeem_outlined, size: 48, color: Paleta.of(context).textoSecundario),
                       const SizedBox(height: 12),
                       Text(
                         'Seu plano ainda não tem benefícios disponíveis.',
                         textAlign: TextAlign.center,
-                        style: texto.bodyMedium?.copyWith(color: Cores.textoSecundario),
+                        style: texto.bodyMedium?.copyWith(color: Paleta.of(context).textoSecundario),
                       ),
                     ],
                   ),
@@ -110,7 +111,7 @@ class _AbaBeneficiosMembroState extends State<AbaBeneficiosMembro> {
                   child: Text(
                     'DISPONÍVEIS PARA VOCÊ',
                     style: texto.labelMedium?.copyWith(
-                      color: Cores.textoSecundario,
+                      color: Paleta.of(context).textoSecundario,
                       letterSpacing: 1.1,
                       fontWeight: FontWeight.w700,
                     ),
@@ -124,7 +125,7 @@ class _AbaBeneficiosMembroState extends State<AbaBeneficiosMembro> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.auto_awesome_outlined, size: 16, color: Cores.textoSecundario),
+                    Icon(Icons.auto_awesome_outlined, size: 16, color: Paleta.of(context).textoSecundario),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
@@ -262,7 +263,7 @@ class _Cupom extends StatelessWidget {
       child: ClipPath(
         clipper: const _FormaCupom(canhoto: _canhoto),
         child: Material(
-          color: Cores.superficie,
+          color: Paleta.of(context).superficie,
           child: InkWell(
             onTap: aoTocar,
             child: IntrinsicHeight(
@@ -324,7 +325,7 @@ class _Cupom extends StatelessWidget {
                                   b.parceiro ?? 'Parceiro do clube',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: texto.labelMedium?.copyWith(color: Cores.textoSecundario),
+                                  style: texto.labelMedium?.copyWith(color: Paleta.of(context).textoSecundario),
                                 ),
                               ),
                             ],
@@ -369,9 +370,9 @@ class _Cupom extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(right: 8),
-                    child: Icon(Icons.chevron_right, color: Cores.textoSecundario),
+                    child: Icon(Icons.chevron_right, color: Paleta.of(context).textoSecundario),
                   ),
                 ],
               ),
@@ -388,14 +389,18 @@ class _Picote extends StatelessWidget {
   const _Picote();
 
   @override
-  Widget build(BuildContext context) => SizedBox(width: 2, child: CustomPaint(painter: _PintorPicote()));
+  Widget build(BuildContext context) => SizedBox(width: 2, child: CustomPaint(painter: _PintorPicote(Paleta.of(context).fundo)));
 }
 
 class _PintorPicote extends CustomPainter {
+  _PintorPicote(this.cor);
+
+  final Color cor;
+
   @override
   void paint(Canvas canvas, Size size) {
     final tinta = Paint()
-      ..color = Cores.fundo
+      ..color = cor
       ..strokeWidth = 2;
     const traco = 6.0;
     const espaco = 5.0;
@@ -406,7 +411,7 @@ class _PintorPicote extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _PintorPicote oldDelegate) => oldDelegate.cor != cor;
 }
 
 /// Retângulo arredondado com dois furos meia-lua na linha do picote.
@@ -460,7 +465,7 @@ class _DetalhesBeneficio extends StatelessWidget {
           children: [
             LogoParceiro(logo: b.logo, iniciais: b.iniciais, tamanho: 76),
             const SizedBox(height: 12),
-            if (b.parceiro != null) Text(b.parceiro!, style: texto.labelLarge?.copyWith(color: Cores.textoSecundario)),
+            if (b.parceiro != null) Text(b.parceiro!, style: texto.labelLarge?.copyWith(color: Paleta.of(context).textoSecundario)),
             const SizedBox(height: 4),
             Text(
               b.nome,
@@ -483,7 +488,7 @@ class _DetalhesBeneficio extends StatelessWidget {
             Text(
               validade,
               style: texto.labelMedium?.copyWith(
-                color: terminando ? Cores.alerta : Cores.textoSecundario,
+                color: terminando ? Cores.alerta : Paleta.of(context).textoSecundario,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -495,7 +500,7 @@ class _DetalhesBeneficio extends StatelessWidget {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: Cores.superficieElevada, borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: Paleta.of(context).superficieElevada, borderRadius: BorderRadius.circular(16)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -542,10 +547,10 @@ class _Passo extends StatelessWidget {
             width: 24,
             height: 24,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: Cores.primaria.withValues(alpha: 0.18), shape: BoxShape.circle),
+            decoration: BoxDecoration(color: Paleta.of(context).primaria.withValues(alpha: 0.18), shape: BoxShape.circle),
             child: Text(
               '$numero',
-              style: const TextStyle(color: Cores.primaria, fontWeight: FontWeight.w800, fontSize: 12),
+              style: TextStyle(color: Paleta.of(context).primaria, fontWeight: FontWeight.w800, fontSize: 12),
             ),
           ),
           const SizedBox(width: 10),

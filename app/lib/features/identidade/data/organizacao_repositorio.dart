@@ -16,7 +16,9 @@ class OrganizacaoRepositorioApi implements OrganizacaoRepositorio {
 
 /// Organização em memória, para os testes rodarem sem a API.
 class OrganizacaoRepositorioMock implements OrganizacaoRepositorio {
-  var _organizacao = const Organizacao(id: 'org-1', nome: 'Clube Exemplo');
+  OrganizacaoRepositorioMock([this._organizacao = const Organizacao(id: 'org-1', nome: 'Clube Exemplo')]);
+
+  Organizacao _organizacao;
 
   @override
   Future<Organizacao> buscar() async => _organizacao;
@@ -26,7 +28,7 @@ class OrganizacaoRepositorioMock implements OrganizacaoRepositorio {
     final atual = _organizacao;
     return _organizacao = Organizacao(
       id: atual.id,
-      nome: atual.nome,
+      nome: dados.nome ?? atual.nome,
       corPrincipal: dados.corPrincipal,
       corSecundaria: dados.corSecundaria,
       estiloFundo: dados.estiloFundo,

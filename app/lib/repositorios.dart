@@ -67,6 +67,7 @@ class Repositorios {
     AreaMembroRepositorio? areaMembro,
     OperadorRepositorio? operador,
     PerfilRepositorio? perfil,
+    OrganizacaoRepositorio? organizacao,
   }) {
     final membros = MembrosRepositorioMock();
     return Repositorios(
@@ -76,7 +77,7 @@ class Repositorios {
       membros: membros,
       auditoria: AuditoriaRepositorioMock(membros),
       unidades: UnidadesRepositorioMock(),
-      organizacao: OrganizacaoRepositorioMock(),
+      organizacao: organizacao ?? OrganizacaoRepositorioMock(),
       perfil: perfil ?? PerfilRepositorioMock(),
       areaMembro: areaMembro ?? AreaMembroRepositorioMock(),
       operador: operador ?? OperadorRepositorioMock(),

@@ -91,6 +91,7 @@ class Organizacao {
 /// [logo] é o novo (ou `null` para remover).
 class DadosIdentidade {
   const DadosIdentidade({
+    this.nome,
     required this.corPrincipal,
     this.corSecundaria,
     this.estiloFundo = EstiloFundo.degrade,
@@ -100,6 +101,8 @@ class DadosIdentidade {
     this.logoTipo,
   });
 
+  /// Nome da associação; `null` mantém o atual.
+  final String? nome;
   final String? corPrincipal;
   final String? corSecundaria;
   final EstiloFundo estiloFundo;
@@ -109,6 +112,7 @@ class DadosIdentidade {
   final String? logoTipo;
 
   Map<String, Object?> paraJson() => {
+    'nome': ?nome,
     'corPrincipal': corPrincipal,
     'corSecundaria': corSecundaria,
     'estiloFundo': estiloFundo.paraApi,

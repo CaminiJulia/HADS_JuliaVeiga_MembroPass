@@ -6,13 +6,14 @@ import 'package:membropass/core/tema/contraste.dart';
 import '../../ajuda.dart';
 
 void main() {
-  Future<void> abrirIdentidade(WidgetTester tester) => entrarComoAdmin(tester, secao: 'Identidade visual');
+  Future<void> abrirIdentidade(WidgetTester tester) => entrarComoAdmin(tester, secao: 'Personalização');
 
   testWidgets('mostra a prévia com a cor padrão e contraste legível', (tester) async {
     await abrirIdentidade(tester);
 
     expect(find.text('PRÉVIA DA CARTEIRINHA'), findsOneWidget);
-    expect(find.text('Clube Exemplo'), findsOneWidget);
+    // No campo do nome e na prévia.
+    expect(find.text('Clube Exemplo'), findsNWidgets(2));
     await rolarAte(tester, find.byKey(const Key('texto-contraste')));
     expect(find.textContaining('Boa leitura'), findsOneWidget);
   });
@@ -38,7 +39,29 @@ void main() {
     await tester.tap(find.byKey(const Key('botao-salvar-identidade')));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Identidade visual salva'), findsOneWidget);
+    expect(find.textContaining('Personalização salva'), findsOneWidget);
+  });
+
+  testWidgets('troca o nome da associação: a prévia acompanha e salva', (tester) async {
+    await abrirIdentidade(tester);
+
+    await tester.enterText(find.byKey(const Key('campo-nome-associacao')), 'Clube Verde');
+    await tester.pump();
+    expect(find.text('Clube Verde'), findsNWidgets(2));
+
+    await tester.tap(find.byKey(const Key('botao-salvar-identidade')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Personalização salva'), findsOneWidget);
+  });
+
+  testWidgets('nome vazio não salva', (tester) async {
+    await abrirIdentidade(tester);
+
+    await tester.enterText(find.byKey(const Key('campo-nome-associacao')), '  ');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('botao-salvar-identidade')));
+    await tester.pumpAndSettle();
+    expect(find.text('Informe o nome da associação.'), findsOneWidget);
   });
 
   testWidgets('troca o modelo e o fundo e salva', (tester) async {
@@ -55,7 +78,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('botao-salvar-identidade')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Identidade visual salva'), findsOneWidget);
+    expect(find.textContaining('Personalização salva'), findsOneWidget);
   });
 
   testWidgets('no degradê, escolhe a segunda cor', (tester) async {

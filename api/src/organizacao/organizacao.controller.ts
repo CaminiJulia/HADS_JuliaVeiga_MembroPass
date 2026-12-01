@@ -11,6 +11,7 @@ import {
   IsBase64,
   IsIn,
   IsOptional,
+  Length,
   Matches,
   ValidateIf,
 } from 'class-validator';
@@ -24,6 +25,15 @@ const ESTILOS_FUNDO = ['DEGRADE', 'SOLIDO', 'PADRAO'] as const;
 const MODELOS = ['CLASSICO', 'MODERNO', 'MINIMALISTA'] as const;
 
 export class SalvarIdentidadeDto {
+  // Nome da associação, mostrado no app do membro e na carteirinha.
+  // Ausente: mantém o atual.
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
+  )
+  @IsOptional()
+  @Length(2, 150, { message: 'O nome deve ter de 2 a 150 caracteres.' })
+  nome?: string;
+
   // null volta para a cor padrão da plataforma.
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toUpperCase() : value,
@@ -130,6 +140,12 @@ export class OrganizacaoController {
           dados.modeloCarteirinha,
         ],
       );
+      if (dados.nome !== undefined) {
+        await consultar('UPDATE organizacao SET nome = $2 WHERE id = $1', [
+          usuario.organizacaoId,
+          dados.nome,
+        ]);
+      }
       // Logo ausente na requisição: mantém o atual.
       if (dados.logo !== undefined) {
         await consultar(

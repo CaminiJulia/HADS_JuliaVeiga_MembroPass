@@ -10,6 +10,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../../core/formatacao/datas.dart';
 import '../../../core/tema/contraste.dart';
 import '../../../core/tema/cores.dart';
+import '../../../core/tema/paleta.dart';
 import '../../../core/widgets/componentes.dart';
 import '../../../core/widgets/recorte_foto.dart';
 import '../../auth/presentation/sair.dart';
@@ -45,11 +46,22 @@ class _TelaAreaMembroState extends State<TelaAreaMembro> {
   /// Muda quando o perfil é salvo, para a carteirinha recarregar com a foto nova.
   int _versaoCarteirinha = 0;
 
+  /// Guardada no início: no dispose o context já não pode ser lido.
+  late final MarcaDoApp _marca;
+
   @override
   void initState() {
     super.initState();
+    _marca = context.read<MarcaDoApp>();
     _carregarOrganizacao();
     _carregarCadastro();
+  }
+
+  @override
+  void dispose() {
+    // Fora da área do membro, o app volta à marca do MembroPass.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _marca.limpar());
+    super.dispose();
   }
 
   Future<void> _carregarCadastro() async {
@@ -65,7 +77,11 @@ class _TelaAreaMembroState extends State<TelaAreaMembro> {
   Future<void> _carregarOrganizacao() async {
     try {
       final org = await context.read<OrganizacaoRepositorio>().buscar();
-      if (mounted) setState(() => _organizacao = org);
+      if (!mounted) return;
+      setState(() => _organizacao = org);
+      // O app inteiro passa a usar a cor da associação enquanto o membro
+      // estiver logado; ao sair, volta ao padrão do MembroPass.
+      _marca.aplicar(Contraste.lerHex(org.corPrincipal ?? ''));
     } catch (_) {
       // Sem a marca, a carteirinha usa as cores padrão e a aba avisa do erro.
     }
@@ -118,7 +134,7 @@ class _TelaAreaMembroState extends State<TelaAreaMembro> {
                 child: Image.memory(
                   org!.logo!,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => const Icon(Icons.shield_outlined, color: Cores.marca, size: 20),
+                  errorBuilder: (_, _, _) => Icon(Icons.shield_outlined, color: Paleta.of(context).marca, size: 20),
                 ),
               ),
               const SizedBox(width: 10),
@@ -432,7 +448,7 @@ class _AbaCarteirinhaState extends State<_AbaCarteirinha> with _AtualizaQr {
     }
 
     final org = widget.organizacao;
-    final cor = Contraste.lerHex(org?.corPrincipal ?? '') ?? Cores.marca;
+    final cor = Contraste.lerHex(org?.corPrincipal ?? '') ?? Paleta.of(context).marca;
     final hoje = Datas.hoje();
     final situacao = c.situacao(hoje);
     final avisoQr = switch (situacao) {
@@ -493,7 +509,7 @@ class _AbaCarteirinhaState extends State<_AbaCarteirinha> with _AtualizaQr {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.autorenew, size: 16, color: Cores.textoSecundario),
+                      Icon(Icons.autorenew, size: 16, color: Paleta.of(context).textoSecundario),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(

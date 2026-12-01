@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/formatacao/datas.dart';
 import '../../../core/tema/contraste.dart';
 import '../../../core/tema/cores.dart';
+import '../../../core/tema/paleta.dart';
 import '../../../core/widgets/componentes.dart';
 import '../../identidade/domain/organizacao.dart';
 import '../../unidades/domain/unidade_evento.dart';
@@ -46,7 +47,7 @@ class _AbaLocaisMembroState extends State<AbaLocaisMembro> {
   }
 
   _Paleta get _paleta {
-    final cor = Contraste.lerHex(widget.organizacao?.corPrincipal ?? '') ?? Cores.marca;
+    final cor = Contraste.lerHex(widget.organizacao?.corPrincipal ?? '') ?? Paleta.of(context).marca;
     final segunda = Contraste.lerHex(widget.organizacao?.corSecundaria ?? '') ?? Color.lerp(cor, Colors.black, 0.35)!;
     return (cor, segunda);
   }
@@ -97,7 +98,7 @@ class _AbaLocaisMembroState extends State<AbaLocaisMembro> {
               const SizedBox(height: 4),
               Text(
                 'Lugares e eventos que aceitam a sua carteirinha.',
-                style: texto.bodyMedium?.copyWith(color: Cores.textoSecundario),
+                style: texto.bodyMedium?.copyWith(color: Paleta.of(context).textoSecundario),
               ),
               const SizedBox(height: 14),
               SingleChildScrollView(
@@ -117,7 +118,7 @@ class _AbaLocaisMembroState extends State<AbaLocaisMembro> {
                   padding: const EdgeInsets.fromLTRB(24, 56, 24, 0),
                   child: Column(
                     children: [
-                      const Icon(Icons.place_outlined, size: 48, color: Cores.textoSecundario),
+                      Icon(Icons.place_outlined, size: 48, color: Paleta.of(context).textoSecundario),
                       const SizedBox(height: 12),
                       Text(
                         switch (_filtro) {
@@ -126,7 +127,7 @@ class _AbaLocaisMembroState extends State<AbaLocaisMembro> {
                           _Filtro.todos => 'Ainda não há locais cadastrados para o seu plano.',
                         },
                         textAlign: TextAlign.center,
-                        style: texto.bodyMedium?.copyWith(color: Cores.textoSecundario),
+                        style: texto.bodyMedium?.copyWith(color: Paleta.of(context).textoSecundario),
                       ),
                     ],
                   ),
@@ -160,15 +161,15 @@ class _AbaLocaisMembroState extends State<AbaLocaisMembro> {
       showCheckmark: false,
       avatar: icone == null
           ? null
-          : Icon(icone, size: 18, color: selecionado ? Cores.noPrimaria : Cores.textoSecundario),
+          : Icon(icone, size: 18, color: selecionado ? Paleta.of(context).noPrimaria : Paleta.of(context).textoSecundario),
       label: Text('$rotulo · $quantidade'),
       labelStyle: TextStyle(
-        color: selecionado ? Cores.noPrimaria : Cores.tinta,
+        color: selecionado ? Paleta.of(context).noPrimaria : Paleta.of(context).tinta,
         fontWeight: selecionado ? FontWeight.w700 : FontWeight.w500,
       ),
-      selectedColor: Cores.primaria,
-      backgroundColor: Cores.superficie,
-      side: BorderSide(color: selecionado ? Cores.primaria : Cores.borda),
+      selectedColor: Paleta.of(context).primaria,
+      backgroundColor: Paleta.of(context).superficie,
+      side: BorderSide(color: selecionado ? Paleta.of(context).primaria : Paleta.of(context).borda),
       shape: const StadiumBorder(),
       onSelected: (_) => setState(() => _filtro = filtro),
     );
@@ -179,15 +180,15 @@ class _AbaLocaisMembroState extends State<AbaLocaisMembro> {
 typedef _Paleta = (Color, Color);
 
 /// "Acontecendo agora", "Hoje", "Amanhã", "Em 20 dias"; `null` para unidades.
-(String, Color)? _contagem(UnidadeEvento e, DateTime hoje) {
+(String, Color)? _contagem(UnidadeEvento e, DateTime hoje, Paleta paleta) {
   switch (e.situacao(hoje)) {
     case SituacaoEvento.acontecendo:
       return ('Acontecendo agora', Cores.sucesso);
     case SituacaoEvento.futuro:
       final dias = e.diasParaComecar(hoje);
-      return (dias == 1 ? 'Amanhã' : 'Em $dias dias', dias <= 7 ? Cores.alerta : Cores.primaria);
+      return (dias == 1 ? 'Amanhã' : 'Em $dias dias', dias <= 7 ? Cores.alerta : paleta.primaria);
     case SituacaoEvento.encerrado:
-      return ('Encerrado', Cores.textoSecundario);
+      return ('Encerrado', paleta.textoSecundario);
     case null:
       return null;
   }
@@ -250,14 +251,14 @@ class _CartaoEvento extends StatelessWidget {
     final e = evento;
     final inicio = e.dataInicio;
     final periodo = inicio != null && e.dataFim != null ? Datas.periodoPorExtenso(inicio, e.dataFim!) : null;
-    final contagem = _contagem(e, hoje);
+    final contagem = _contagem(e, hoje, Paleta.of(context));
 
     return Material(
-      color: Cores.superficie,
+      color: Paleta.of(context).superficie,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: Cores.borda),
+        side: BorderSide(color: Paleta.of(context).borda),
       ),
       child: InkWell(
         onTap: aoTocar,
@@ -293,7 +294,7 @@ class _CartaoEvento extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
-                          color: Cores.fundo.withValues(alpha: 0.85),
+                          color: Paleta.of(context).fundo.withValues(alpha: 0.85),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(color: contagem.$2.withValues(alpha: 0.6)),
                         ),
@@ -395,11 +396,11 @@ class _CartaoUnidade extends StatelessWidget {
   Widget build(BuildContext context) {
     final texto = Theme.of(context).textTheme;
     return Material(
-      color: Cores.superficie,
+      color: Paleta.of(context).superficie,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: Cores.borda),
+        side: BorderSide(color: Paleta.of(context).borda),
       ),
       child: InkWell(
         onTap: aoTocar,
@@ -439,7 +440,7 @@ class _CartaoUnidade extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: Cores.textoSecundario),
+              Icon(Icons.chevron_right, color: Paleta.of(context).textoSecundario),
             ],
           ),
         ),
@@ -464,7 +465,7 @@ class _DetalhesLocal extends StatelessWidget {
     final periodo = l.dataInicio != null && l.dataFim != null
         ? Datas.periodoPorExtenso(l.dataInicio!, l.dataFim!)
         : null;
-    final contagem = _contagem(l, hoje);
+    final contagem = _contagem(l, hoje, Paleta.of(context));
     final endereco = l.localizacao;
 
     return SafeArea(
@@ -488,13 +489,13 @@ class _DetalhesLocal extends StatelessWidget {
                 Icon(
                   l.evento ? Icons.celebration_outlined : Icons.storefront_outlined,
                   size: 16,
-                  color: Cores.primaria,
+                  color: Paleta.of(context).primaria,
                 ),
                 const SizedBox(width: 6),
                 Text(
                   l.evento ? 'EVENTO' : 'UNIDADE',
                   style: texto.labelMedium?.copyWith(
-                    color: Cores.primaria,
+                    color: Paleta.of(context).primaria,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.1,
                   ),
@@ -530,11 +531,11 @@ class _DetalhesLocal extends StatelessWidget {
             const SizedBox(height: 18),
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: Cores.superficieElevada, borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: Paleta.of(context).superficieElevada, borderRadius: BorderRadius.circular(16)),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.qr_code_scanner, color: Cores.primaria),
+                  Icon(Icons.qr_code_scanner, color: Paleta.of(context).primaria),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -581,7 +582,7 @@ class _TituloSecao extends StatelessWidget {
       child: Text(
         texto.toUpperCase(),
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: Cores.textoSecundario,
+          color: Paleta.of(context).textoSecundario,
           letterSpacing: 1.1,
           fontWeight: FontWeight.w700,
         ),
@@ -601,7 +602,7 @@ class _Linha extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icone, size: 16, color: Cores.textoSecundario),
+        Icon(icone, size: 16, color: Paleta.of(context).textoSecundario),
         const SizedBox(width: 6),
         Expanded(child: Text(texto, style: Theme.of(context).textTheme.bodySmall)),
       ],

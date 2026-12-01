@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../api/cliente_api.dart';
 import '../formatacao/datas.dart';
 import '../tema/cores.dart';
+import '../tema/paleta.dart';
 
 /// Mensagem centralizada para lista vazia ou erro de carregamento.
 class AvisoTela extends StatelessWidget {
@@ -21,12 +22,12 @@ class AvisoTela extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icone, size: 56, color: Cores.lilas),
+            Icon(icone, size: 56, color: Paleta.of(context).primaria),
             const SizedBox(height: 16),
             Text(
               texto,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Cores.textoSecundario),
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Paleta.of(context).textoSecundario),
             ),
             if (aoTentarDeNovo != null) ...[
               const SizedBox(height: 16),
@@ -72,11 +73,12 @@ class CartaoItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final paleta = Paleta.of(context);
     return Material(
-      color: Cores.superficie,
+      color: paleta.superficie,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Cores.borda),
+        side: BorderSide(color: paleta.borda),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -93,9 +95,9 @@ class CarregandoBotao extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.square(
+    return SizedBox.square(
       dimension: 22,
-      child: CircularProgressIndicator(strokeWidth: 2.5, color: Cores.noPrimaria),
+      child: CircularProgressIndicator(strokeWidth: 2.5, color: Paleta.of(context).noPrimaria),
     );
   }
 }
@@ -163,7 +165,7 @@ class CampoData extends StatelessWidget {
           data == null ? 'Escolher' : Datas.formatar(data!),
           maxLines: 1,
           softWrap: false,
-          style: data == null ? const TextStyle(color: Cores.textoSecundario) : null,
+          style: data == null ? TextStyle(color: Paleta.of(context).textoSecundario) : null,
         ),
       ),
     );
@@ -178,16 +180,17 @@ class CaixaInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final paleta = Paleta.of(context);
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Cores.primaria.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: paleta.primaria.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, size: 18, color: Cores.primaria),
+          Icon(Icons.info_outline, size: 18, color: paleta.primaria),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(texto, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Cores.tinta, height: 1.4)),
+            child: Text(texto, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: paleta.tinta, height: 1.4)),
           ),
         ],
       ),

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/formatacao/datas.dart';
 import '../../../core/tema/cores.dart';
+import '../../../core/tema/paleta.dart';
 import '../../../core/widgets/componentes.dart';
 import '../domain/carteirinha_membro.dart';
 import 'campos_membro.dart';
@@ -160,23 +161,23 @@ class _AbaPerfilMembroState extends State<AbaPerfilMembro> {
                     Text(
                       c.email,
                       textAlign: TextAlign.center,
-                      style: texto.bodyMedium?.copyWith(color: Cores.textoSecundario),
+                      style: texto.bodyMedium?.copyWith(color: Paleta.of(context).textoSecundario),
                     ),
                     if (_fotoNova) ...[
                       const SizedBox(height: 10),
                       Text(
                         'Foto nova escolhida. Toque em "Salvar alterações" para usar na carteirinha.',
                         textAlign: TextAlign.center,
-                        style: texto.bodySmall?.copyWith(color: Cores.primaria),
+                        style: texto.bodySmall?.copyWith(color: Paleta.of(context).primaria),
                       ),
                     ],
 
                     const TituloSecaoMembro('Dados pessoais'),
                     Container(
                       decoration: BoxDecoration(
-                        color: Cores.superficie,
+                        color: Paleta.of(context).superficie,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Cores.borda),
+                        border: Border.all(color: Paleta.of(context).borda),
                       ),
                       child: Column(
                         children: [
@@ -237,9 +238,9 @@ class _AbaPerfilMembroState extends State<AbaPerfilMembro> {
               ? Container(
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-                  decoration: const BoxDecoration(
-                    color: Cores.fundo,
-                    border: Border(top: BorderSide(color: Cores.borda)),
+                  decoration: BoxDecoration(
+                    color: Paleta.of(context).fundo,
+                    border: Border(top: BorderSide(color: Paleta.of(context).borda)),
                   ),
                   child: Center(
                     child: ConstrainedBox(
@@ -277,19 +278,19 @@ class _ItemTravado extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
       child: Row(
         children: [
-          Icon(icone, size: 20, color: Cores.textoSecundario),
+          Icon(icone, size: 20, color: Paleta.of(context).textoSecundario),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(rotulo, style: texto.labelSmall?.copyWith(color: Cores.textoSecundario)),
+                Text(rotulo, style: texto.labelSmall?.copyWith(color: Paleta.of(context).textoSecundario)),
                 const SizedBox(height: 2),
                 Text(valor, style: texto.bodyLarge),
               ],
             ),
           ),
-          const Icon(Icons.lock_outline, size: 16, color: Cores.textoSecundario),
+          Icon(Icons.lock_outline, size: 16, color: Paleta.of(context).textoSecundario),
         ],
       ),
     );

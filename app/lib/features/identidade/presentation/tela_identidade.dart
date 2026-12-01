@@ -11,8 +11,9 @@ import '../../../core/widgets/roda_de_cores.dart';
 import '../domain/organizacao.dart';
 import 'previa_carteirinha.dart';
 
-/// RF17: modelo, fundo, cores e logo da carteirinha, com prévia e verificação
-/// de contraste. O que for salvo vale para as carteirinhas de todos os membros.
+/// RF17: personalização da associação. Nome, logo e cor principal valem para
+/// o app inteiro do membro; modelo e fundo, para a carteirinha. Tem prévia e
+/// verificação de contraste.
 class TelaIdentidade extends StatefulWidget {
   const TelaIdentidade({super.key});
 
@@ -37,6 +38,7 @@ class TelaIdentidade extends StatefulWidget {
 
 class _TelaIdentidadeState extends State<TelaIdentidade> {
   final _hex = TextEditingController();
+  final _nome = TextEditingController();
   Organizacao? _organizacao;
   String? _erro;
   bool _salvando = false;
@@ -60,6 +62,7 @@ class _TelaIdentidadeState extends State<TelaIdentidade> {
   @override
   void dispose() {
     _hex.dispose();
+    _nome.dispose();
     super.dispose();
   }
 
@@ -70,6 +73,7 @@ class _TelaIdentidadeState extends State<TelaIdentidade> {
       if (!mounted) return;
       setState(() {
         _organizacao = org;
+        _nome.text = org.nome;
         _cor = Contraste.lerHex(org.corPrincipal ?? '') ?? Cores.marca;
         _corSecundaria = Contraste.lerHex(org.corSecundaria ?? '');
         _estilo = org.estiloFundo;
@@ -135,12 +139,19 @@ class _TelaIdentidadeState extends State<TelaIdentidade> {
   /// A segunda cor só conta no degradê.
   Color? get _segundaEmUso => _estilo == EstiloFundo.degrade ? _corSecundaria : null;
 
+  String get _nomeDigitado => _nome.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+
   Future<void> _salvar() async {
+    if (_nomeDigitado.length < 2) {
+      avisar(context, 'Informe o nome da associação.');
+      return;
+    }
     setState(() => _salvando = true);
     try {
       final segunda = _segundaEmUso;
       final org = await _repositorio.salvarIdentidade(
         DadosIdentidade(
+          nome: _nomeDigitado,
           corPrincipal: Contraste.paraHex(_cor),
           corSecundaria: segunda == null ? null : Contraste.paraHex(segunda),
           estiloFundo: _estilo,
@@ -155,7 +166,7 @@ class _TelaIdentidadeState extends State<TelaIdentidade> {
         _organizacao = org;
         _logoAlterado = false;
       });
-      avisar(context, 'Identidade visual salva. Todas as carteirinhas já usam a nova marca.');
+      avisar(context, 'Personalização salva. O app dos membros já usa o novo nome, a cor e a logo.');
     } catch (e) {
       if (mounted) avisar(context, mensagemDeErro(e));
     } finally {
@@ -170,7 +181,7 @@ class _TelaIdentidadeState extends State<TelaIdentidade> {
     final legivel = Contraste.legivelComBranco(_cor) && (segunda == null || Contraste.legivelComBranco(segunda));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Identidade visual')),
+      appBar: AppBar(title: const Text('Personalização')),
       bottomNavigationBar: org == null
           ? null
           : SafeArea(
@@ -179,7 +190,7 @@ class _TelaIdentidadeState extends State<TelaIdentidade> {
                 child: FilledButton(
                   key: const Key('botao-salvar-identidade'),
                   onPressed: _salvando || !legivel ? null : _salvar,
-                  child: _salvando ? const CarregandoBotao() : const Text('Salvar e aplicar a todas as carteirinhas'),
+                  child: _salvando ? const CarregandoBotao() : const Text('Salvar e aplicar ao app dos membros'),
                 ),
               ),
             ),
@@ -200,7 +211,7 @@ class _TelaIdentidadeState extends State<TelaIdentidade> {
       corSecundaria: segunda,
       estilo: _estilo,
       modelo: modelo,
-      nomeOrganizacao: org.nome,
+      nomeOrganizacao: _nomeDigitado.isEmpty ? org.nome : _nomeDigitado,
       logo: _logo,
       esboco: esboco,
     );
@@ -212,7 +223,27 @@ class _TelaIdentidadeState extends State<TelaIdentidade> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            const _TituloSecao('Prévia da carteirinha', topo: 0),
+            const _TituloSecao('Nome da associação', topo: 0),
+            TextField(
+              key: const Key('campo-nome-associacao'),
+              controller: _nome,
+              enabled: !_salvando,
+              maxLength: 150,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                hintText: 'Ex.: Clube Atlético Passo Fundo',
+                prefixIcon: Icon(Icons.apartment_outlined),
+                counterText: '',
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'O nome, a logo e a cor principal aparecem no app inteiro do membro: '
+              'no topo das telas, nos botões e na carteirinha.',
+              style: texto.bodySmall,
+            ),
+            const _TituloSecao('Prévia da carteirinha'),
             // Em pé, como no app do membro; aqui um pouco menor, para caber o resto.
             Center(child: SizedBox(width: 250, child: previa(_modelo))),
             const SizedBox(height: 10),
