@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Apenas, Usuario } from '../auth/autenticacao.guard';
 import type { UsuarioLogado } from '../auth/autenticacao.guard';
+import { ConferirCheckinDto } from './dto/conferir-checkin.dto';
 import { RegistrarCheckinDto } from './dto/registrar-checkin.dto';
 import { OperadorService } from './operador.service';
 
@@ -36,5 +37,14 @@ export class OperadorController {
     @Body() dados: RegistrarCheckinDto,
   ) {
     return this.operador.registrar(usuario.id, usuario.organizacaoId, dados);
+  }
+
+  // Depois de conferir a pessoa com a foto, o operador libera ou recusa.
+  @Post('checkins/conferencia')
+  conferir(
+    @Usuario() usuario: UsuarioLogado,
+    @Body() dados: ConferirCheckinDto,
+  ) {
+    return this.operador.conferir(usuario.id, usuario.organizacaoId, dados);
   }
 }

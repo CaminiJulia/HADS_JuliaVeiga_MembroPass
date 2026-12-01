@@ -5,12 +5,15 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 import {
   numeroCarteirinha,
   QrCarteirinha,
 } from '../area-membro/qr-carteirinha';
 import { BancoService } from '../banco/banco.service';
 import { Datas } from '../comum/datas';
+import { ConferirCheckinDto } from './dto/conferir-checkin.dto';
 import { RegistrarCheckinDto } from './dto/registrar-checkin.dto';
 import {
   avaliarCheckin,
@@ -52,6 +55,7 @@ interface LinhaCheckin {
   data_hora: Date;
   aprovado: boolean;
   motivo_recusa: MotivoRecusa | null;
+  observacao: string | null;
   vencida: boolean;
   forma: Forma;
   membro_nome: string | null;
@@ -83,14 +87,54 @@ const SQL_LOCAIS_DE_HOJE = `
     AND (tipo = 'UNIDADE' OR (data_inicio <= $2 AND data_fim >= $2))
 `;
 
-// RF10: o operador lê o QR Code da carteirinha num local e o sistema aprova
-// ou recusa. Toda leitura fica registrada, com o motivo da recusa.
+// Leitura aprovada pelo sistema, à espera da conferência do operador. Vai
+// assinada para o app e volta na decisão: nada fica pendente no banco.
+interface Conferencia {
+  tipo: 'conferencia-checkin';
+  org: string;
+  op: string;
+  local: string;
+  membro: string;
+  carteirinha: string;
+  versao: number;
+  vencida: boolean;
+  forma: Forma;
+  // Quando a leitura foi feita, em milissegundos.
+  lidaEm: number;
+}
+
+// Tempo para o operador comparar o rosto com a foto e decidir.
+const VALIDADE_CONFERENCIA_SEGUNDOS = 5 * 60;
+
+// Recusa do operador: o texto padrão e, em "Outro", o que ele escreveu.
+function mensagemDoRegistro(
+  motivo: MotivoRecusa | null,
+  observacao: string | null,
+) {
+  if (!motivo) return null;
+  if (motivo === 'OUTRO' && observacao) {
+    return `Recusada pelo operador: ${observacao}`;
+  }
+  return MENSAGEM_RECUSA[motivo];
+}
+
+// RF10: o operador lê o QR Code da carteirinha num local e o sistema confere
+// a carteirinha. Se o sistema recusa, a leitura já fica registrada. Se aprova,
+// o operador ainda confere se a pessoa é a da foto e libera ou recusa, com o
+// motivo; só então a leitura é registrada.
 @Injectable()
 export class OperadorService {
+  private readonly segredoConferencia: string;
+
   constructor(
     private readonly banco: BancoService,
     private readonly qr: QrCarteirinha,
-  ) {}
+    private readonly jwt: JwtService,
+    config: ConfigService,
+  ) {
+    // Segredo próprio: um código de conferência nunca vale como login.
+    this.segredoConferencia = `${config.getOrThrow<string>('JWT_SECRET')}:conferencia-checkin`;
+  }
 
   // Onde o operador pode fazer check-in hoje.
   async locais(organizacaoId: string) {
@@ -146,6 +190,8 @@ export class OperadorService {
       });
       return {
         ...registro,
+        pendente: false,
+        conferencia: null,
         aprovado: false,
         motivo,
         mensagem: MENSAGEM_RECUSA[motivo],
@@ -182,40 +228,158 @@ export class OperadorService {
           [organizacaoId, local.id, c.membro_id, hoje],
         );
 
+    const membro = dadosDoMembro(c);
+
+    // O sistema recusou: registra já, sem precisar do operador.
+    if (motivo) {
+      const registro = await this.gravar({
+        organizacaoId,
+        operadorId,
+        local,
+        membroId: c.membro_id,
+        motivo,
+        vencida,
+        forma,
+      });
+      return {
+        ...registro,
+        pendente: false,
+        conferencia: null,
+        aprovado: false,
+        motivo,
+        mensagem: MENSAGEM_RECUSA[motivo],
+        vencida,
+        forma,
+        entradaAnteriorHoje: null,
+        membro,
+      };
+    }
+
+    // O sistema aprovou: falta o operador conferir a pessoa.
+    const conferencia: Conferencia = {
+      tipo: 'conferencia-checkin',
+      org: organizacaoId,
+      op: operadorId,
+      local: local.id,
+      membro: c.membro_id,
+      carteirinha: c.carteirinha_id,
+      versao: c.qr_versao,
+      vencida,
+      forma,
+      lidaEm: Date.now(),
+    };
+    return {
+      id: null,
+      dataHora: new Date(),
+      pendente: true,
+      conferencia: await this.jwt.signAsync(conferencia, {
+        secret: this.segredoConferencia,
+        expiresIn: VALIDADE_CONFERENCIA_SEGUNDOS,
+      }),
+      aprovado: true,
+      motivo: null,
+      mensagem: null,
+      vencida,
+      forma,
+      entradaAnteriorHoje: anterior?.data_hora ?? null,
+      membro,
+    };
+  }
+
+  // O operador conferiu a pessoa: libera ou recusa, e a leitura é registrada.
+  // A carteirinha é conferida de novo: pode ter sido bloqueada nesse meio-tempo.
+  async conferir(
+    operadorId: string,
+    organizacaoId: string,
+    dados: ConferirCheckinDto,
+  ) {
+    let conf: Conferencia;
+    try {
+      conf = await this.jwt.verifyAsync<Conferencia>(dados.conferencia, {
+        secret: this.segredoConferencia,
+      });
+    } catch {
+      throw new BadRequestException(
+        'A leitura expirou. Leia a carteirinha de novo.',
+      );
+    }
+    if (
+      conf.tipo !== 'conferencia-checkin' ||
+      conf.org !== organizacaoId ||
+      conf.op !== operadorId
+    ) {
+      throw new BadRequestException('Leia a carteirinha de novo.');
+    }
+
+    // Um toque duplo não pode registrar a mesma leitura duas vezes.
+    const [jaConferida] = await this.banco.consultar<{ id: string }>(
+      `SELECT id FROM checkin
+       WHERE organizacao_id = $1 AND operador_id = $2 AND membro_id = $3
+         AND unidade_evento_id = $4 AND data_hora >= to_timestamp($5 / 1000.0)
+       LIMIT 1`,
+      [organizacaoId, operadorId, conf.membro, conf.local, conf.lidaEm],
+    );
+    if (jaConferida) {
+      throw new ConflictException('Esta leitura já foi conferida.');
+    }
+
+    const hoje = Datas.hoje();
+    const local = await this.localDeHoje(organizacaoId, conf.local, hoje);
+    const [c] = await this.banco.consultar<LinhaCarteirinha>(
+      `${SQL_CARTEIRINHA} AND c.id = $3`,
+      [organizacaoId, local.id, conf.carteirinha],
+    );
+    if (!c) {
+      throw new BadRequestException(
+        'Esta carteirinha não existe mais. Leia de novo.',
+      );
+    }
+    const situacao = avaliarCheckin(
+      {
+        membroAtivo: c.membro_status === 'ATIVO',
+        status: c.status,
+        versaoAtual: c.qr_versao,
+        versaoLida: conf.versao,
+        qrExpirado: false,
+        planoAceito: c.plano_aceito,
+        dataVencimento: c.data_vencimento,
+      },
+      hoje,
+    );
+
+    const motivo: MotivoRecusa | null =
+      situacao.motivo ?? (dados.liberar ? null : dados.motivo!);
+    const observacao =
+      !situacao.motivo && !dados.liberar ? (dados.observacao ?? null) : null;
+
     const registro = await this.gravar({
       organizacaoId,
       operadorId,
       local,
       membroId: c.membro_id,
       motivo,
-      vencida,
-      forma,
+      vencida: situacao.vencida,
+      forma: conf.forma,
+      observacao,
     });
-
     return {
       ...registro,
+      pendente: false,
+      conferencia: null,
       aprovado: motivo === null,
       motivo,
-      mensagem: motivo ? MENSAGEM_RECUSA[motivo] : null,
-      vencida,
-      forma,
-      entradaAnteriorHoje: anterior?.data_hora ?? null,
-      membro: {
-        nome: c.membro_nome,
-        foto: c.foto ? c.foto.toString('base64') : null,
-        fotoTipo: c.foto_tipo,
-        numero: numeroCarteirinha(c.carteirinha_id),
-        planoNome: c.plano_nome,
-        planoCor: c.plano_cor,
-        dataVencimento: c.data_vencimento,
-      },
+      mensagem: mensagemDoRegistro(motivo, observacao),
+      vencida: situacao.vencida,
+      forma: conf.forma,
+      entradaAnteriorHoje: null,
+      membro: dadosDoMembro(c),
     };
   }
 
   // Leituras de hoje no local, as mais recentes primeiro.
   async checkinsDeHoje(organizacaoId: string, unidadeEventoId: string) {
     const linhas = await this.banco.consultar<LinhaCheckin>(
-      `SELECT ck.id, ck.data_hora, ck.aprovado, ck.motivo_recusa, ck.vencida, ck.forma,
+      `SELECT ck.id, ck.data_hora, ck.aprovado, ck.motivo_recusa, ck.observacao, ck.vencida, ck.forma,
               m.nome AS membro_nome, p.nome AS plano_nome, p.cor AS plano_cor
        FROM checkin ck
        LEFT JOIN membro m ON m.id = ck.membro_id
@@ -231,7 +395,7 @@ export class OperadorService {
       dataHora: l.data_hora,
       aprovado: l.aprovado,
       motivo: l.motivo_recusa,
-      mensagem: l.motivo_recusa ? MENSAGEM_RECUSA[l.motivo_recusa] : null,
+      mensagem: mensagemDoRegistro(l.motivo_recusa, l.observacao),
       vencida: l.vencida,
       forma: l.forma,
       membroNome: l.membro_nome,
@@ -304,14 +468,15 @@ export class OperadorService {
     motivo: MotivoRecusa | null;
     vencida: boolean;
     forma: Forma;
+    observacao?: string | null;
   }) {
     const [registro] = await this.banco.consultar<{
       id: string;
       data_hora: Date;
     }>(
       `INSERT INTO checkin (organizacao_id, operador_id, unidade_evento_id, local_nome,
-                            membro_id, aprovado, motivo_recusa, vencida, forma)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                            membro_id, aprovado, motivo_recusa, vencida, forma, observacao)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING id, data_hora`,
       [
         d.organizacaoId,
@@ -323,8 +488,22 @@ export class OperadorService {
         d.motivo,
         d.vencida,
         d.forma,
+        d.observacao ?? null,
       ],
     );
     return { id: registro.id, dataHora: registro.data_hora };
   }
+}
+
+// O que o operador vê do membro para conferir: foto, nome, plano e número.
+function dadosDoMembro(c: LinhaCarteirinha) {
+  return {
+    nome: c.membro_nome,
+    foto: c.foto ? c.foto.toString('base64') : null,
+    fotoTipo: c.foto_tipo,
+    numero: numeroCarteirinha(c.carteirinha_id),
+    planoNome: c.plano_nome,
+    planoCor: c.plano_cor,
+    dataVencimento: c.data_vencimento,
+  };
 }

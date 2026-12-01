@@ -10,7 +10,9 @@ CREATE TYPE tipo_unidade_evento AS ENUM ('UNIDADE', 'EVENTO');
 CREATE TYPE motivo_recusa_checkin AS ENUM (
     'QR_INVALIDO', 'QR_DESATUALIZADO', 'MEMBRO_INATIVO',
     'CARTEIRINHA_BLOQUEADA', 'CARTEIRINHA_INVALIDADA', 'PLANO_NAO_ACEITO',
-    'NUMERO_INVALIDO', 'QR_EXPIRADO'
+    'NUMERO_INVALIDO', 'QR_EXPIRADO',
+    -- Recusas do operador ao conferir a pessoa com a foto.
+    'PESSOA_DIFERENTE', 'FOTO_INVALIDA', 'CODIGO_INCORRETO', 'OUTRO'
 );
 -- Como o operador identificou a carteirinha: QR Code ou número digitado.
 CREATE TYPE forma_checkin AS ENUM ('QR', 'NUMERO');
@@ -233,6 +235,8 @@ CREATE TABLE checkin (
     forma              forma_checkin NOT NULL DEFAULT 'QR',
     aprovado           BOOLEAN NOT NULL,
     motivo_recusa      motivo_recusa_checkin,
+    -- Detalhe escrito pelo operador quando recusa por "Outro motivo".
+    observacao         VARCHAR(200),
     -- Vencida, mas ativa: entra, com alerta ao operador (só o admin bloqueia).
     vencida            BOOLEAN NOT NULL DEFAULT false,
     data_hora          TIMESTAMPTZ NOT NULL DEFAULT now(),

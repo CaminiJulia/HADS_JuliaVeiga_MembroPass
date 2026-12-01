@@ -150,6 +150,8 @@ class _TelaAreaOperadorState extends State<TelaAreaOperador> {
           builder: (_) => TelaResultadoCheckin(resultado: resultado, localNome: local.nome),
         ),
       );
+      // A decisão do operador (liberar ou recusar) entra no histórico agora.
+      if (mounted) _carregarRegistros();
       if (lerProxima != true) return;
     }
   }

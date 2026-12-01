@@ -62,6 +62,35 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Rola a tela de resultado até o aviso com [trecho] e confere que ele está lá.
+  Future<void> verAviso(WidgetTester tester, String trecho) async {
+    final aviso = find.textContaining(trecho, skipOffstage: false);
+    await tester.ensureVisible(aviso);
+    await tester.pumpAndSettle();
+    expect(aviso, findsOneWidget);
+  }
+
+  /// Carteirinha válida: o operador confere a pessoa e libera.
+  Future<void> liberar(WidgetTester tester) async {
+    // Os botões de decisão só existem enquanto a leitura está pendente.
+    expect(find.byKey(const Key('botao-liberar-entrada')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('botao-liberar-entrada')));
+    await tester.pumpAndSettle();
+  }
+
+  /// O operador recusa com [motivo] (e o texto, em "Outro motivo").
+  Future<void> recusar(WidgetTester tester, MotivoRecusaOperador motivo, {String? observacao}) async {
+    await tester.tap(find.byKey(const Key('botao-recusar-entrada')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('motivo-${motivo.name}')));
+    await tester.pumpAndSettle();
+    if (observacao != null) {
+      await tester.enterText(find.byKey(const Key('campo-observacao-recusa')), observacao);
+    }
+    await tester.tap(find.byKey(const Key('botao-confirmar-recusa')));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('pede o local e mostra só unidades e eventos de hoje', (tester) async {
     await entrarComoOperador(tester);
 
@@ -75,11 +104,17 @@ void main() {
     await verNoHistorico(tester, find.text('Nenhuma carteirinha lida aqui hoje.'));
   });
 
-  testWidgets('carteirinha em dia: libera com foto, nome e plano, e entra no histórico', (tester) async {
+  testWidgets('carteirinha em dia: o operador confere a foto e libera; entra no histórico', (tester) async {
     await entrarComoOperador(tester);
     await escolherSede(tester);
     await ler(tester, OperadorRepositorioMock.qrMarina);
 
+    // Ainda não liberou: o operador vê a foto e decide.
+    expect(find.text('Confira a pessoa'), findsOneWidget);
+    expect(find.text('Marina Membro'), findsOneWidget);
+    expect(operador.registros['e1'] ?? const [], isEmpty);
+
+    await liberar(tester);
     expect(find.byKey(Key('resultado-${DesfechoCheckin.liberado.name}')), findsOneWidget);
     expect(find.text('Entrada liberada'), findsOneWidget);
     expect(find.text('Marina Membro'), findsOneWidget);
@@ -97,10 +132,12 @@ void main() {
     await entrarComoOperador(tester);
     await escolherSede(tester);
     await ler(tester, OperadorRepositorioMock.qrCarla);
+    await verAviso(tester, 'Pagamento vencido desde');
+    await liberar(tester);
 
     expect(find.byKey(Key('resultado-${DesfechoCheckin.liberadoComAlerta.name}')), findsOneWidget);
     expect(find.text('Entrada liberada'), findsOneWidget);
-    expect(find.textContaining('Pagamento vencido desde'), findsOneWidget);
+    await verAviso(tester, 'Pagamento vencido desde');
   });
 
   testWidgets('carteirinha bloqueada: recusa e mostra o motivo', (tester) async {
@@ -132,17 +169,20 @@ void main() {
     await entrarComoOperador(tester);
     await escolherSede(tester);
     await ler(tester, OperadorRepositorioMock.qrMarina);
+    await liberar(tester);
     await voltarDoResultado(tester);
     await ler(tester, OperadorRepositorioMock.qrMarina);
 
-    expect(find.text('Entrada liberada'), findsOneWidget);
-    expect(find.textContaining('já entrou hoje neste local'), findsOneWidget);
+    // O aviso aparece antes da decisão, para o operador conferir com atenção.
+    expect(find.text('Confira a pessoa'), findsOneWidget);
+    await verAviso(tester, 'já entrou hoje neste local');
   });
 
   testWidgets('"Ler próxima" volta para a câmera; desistir volta ao painel', (tester) async {
     await entrarComoOperador(tester);
     await escolherSede(tester);
     await ler(tester, OperadorRepositorioMock.qrMarina);
+    await liberar(tester);
 
     leitor.codigo = OperadorRepositorioMock.qrBruno;
     await tester.tap(find.byKey(const Key('botao-ler-proxima')));
@@ -170,6 +210,7 @@ void main() {
     await entrarComoOperador(tester);
     await escolherSede(tester);
     await ler(tester, OperadorRepositorioMock.qrMarina);
+    await liberar(tester);
     await voltarDoResultado(tester);
 
     await tester.tap(find.byKey(const Key('botao-trocar-local')));
@@ -187,16 +228,17 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('pelo número digitado: libera e pede para conferir a foto', (tester) async {
+  testWidgets('pelo número digitado: pede para conferir a foto antes de liberar', (tester) async {
     await entrarComoOperador(tester);
     await escolherSede(tester);
     await digitarNumero(tester, '38f29dba');
     await tester.tap(find.byKey(const Key('botao-validar-numero')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Entrada liberada'), findsOneWidget);
     expect(find.text('Marina Membro'), findsOneWidget);
-    expect(find.textContaining('Validada pelo número digitado'), findsOneWidget);
+    await verAviso(tester, 'Validada pelo número digitado');
+    await liberar(tester);
+    expect(find.text('Entrada liberada'), findsOneWidget);
 
     await voltarDoResultado(tester);
     await verNoHistorico(tester, find.textContaining('número digitado'));
@@ -254,6 +296,7 @@ void main() {
     await entrarComoOperador(tester);
     await escolherSede(tester);
     await ler(tester, OperadorRepositorioMock.qrMarina);
+    await liberar(tester);
     await voltarDoResultado(tester);
     await ler(tester, 'qualquer-coisa');
     await voltarDoResultado(tester);
@@ -263,6 +306,61 @@ void main() {
     await tester.pumpAndSettle();
     await verNoHistorico(tester, find.text('QR Code não reconhecido'));
     expect(find.text('Marina Membro'), findsNothing);
+  });
+
+  testWidgets('o operador recusa: não é a mesma pessoa', (tester) async {
+    await entrarComoOperador(tester);
+    await escolherSede(tester);
+    await ler(tester, OperadorRepositorioMock.qrMarina);
+    await recusar(tester, MotivoRecusaOperador.pessoaDiferente);
+
+    expect(find.byKey(Key('resultado-${DesfechoCheckin.recusado.name}')), findsOneWidget);
+    expect(find.textContaining('O rosto não confere'), findsOneWidget);
+
+    await voltarDoResultado(tester);
+    await rolarAte(tester, find.byKey(const Key('contador-recusadas')));
+    expect(find.descendant(of: find.byKey(const Key('contador-recusadas')), matching: find.text('1')), findsOneWidget);
+  });
+
+  testWidgets('recusar exige motivo, e "Outro motivo" exige descrição', (tester) async {
+    await entrarComoOperador(tester);
+    await escolherSede(tester);
+    await ler(tester, OperadorRepositorioMock.qrMarina);
+
+    await tester.tap(find.byKey(const Key('botao-recusar-entrada')));
+    await tester.pumpAndSettle();
+    expect(find.text('Não é a mesma pessoa'), findsOneWidget);
+    expect(find.text('Foto inválida ou ilegível'), findsOneWidget);
+    expect(find.text('Código incorreto'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('botao-confirmar-recusa')));
+    await tester.pumpAndSettle();
+    expect(find.text('Escolha o motivo da recusa.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('motivo-outro')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('botao-confirmar-recusa')));
+    await tester.pumpAndSettle();
+    expect(find.text('Descreva o motivo da recusa.'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('campo-observacao-recusa')), 'Tentou entrar com a carteirinha da irmã');
+    await tester.tap(find.byKey(const Key('botao-confirmar-recusa')));
+    await tester.pumpAndSettle();
+    expect(find.text('Recusada pelo operador: Tentou entrar com a carteirinha da irmã'), findsOneWidget);
+  });
+
+  testWidgets('fechar sem decidir pede confirmação e não registra nada', (tester) async {
+    await entrarComoOperador(tester);
+    await escolherSede(tester);
+    await ler(tester, OperadorRepositorioMock.qrMarina);
+
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sair sem decidir?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Sair'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('botao-ler-qr')), findsOneWidget);
+    expect(operador.registros['e1'] ?? const [], isEmpty);
   });
 
   testWidgets('cabe num celular estreito sem estourar o layout', (tester) async {

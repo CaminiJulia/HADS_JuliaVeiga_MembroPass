@@ -27,6 +27,22 @@ class OperadorRepositorioApi implements OperadorRepositorio {
       );
 
   @override
+  Future<ResultadoCheckin> conferir({
+    required String conferencia,
+    required bool liberar,
+    MotivoRecusaOperador? motivo,
+    String? observacao,
+  }) async => ResultadoCheckin.deJson(
+    await _api.post('/operador/checkins/conferencia', {
+          'conferencia': conferencia,
+          'liberar': liberar,
+          'motivo': ?motivo?.paraApi,
+          'observacao': ?observacao,
+        })
+        as Map<String, dynamic>,
+  );
+
+  @override
   Future<List<RegistroCheckin>> checkinsDeHoje(String localId) async => [
     for (final r in await _api.get('/operador/locais/$localId/checkins') as List)
       RegistroCheckin.deJson(r as Map<String, dynamic>),
@@ -50,6 +66,9 @@ class OperadorRepositorioMock implements OperadorRepositorio {
 
   /// Leituras registradas em cada local, a mais recente primeiro.
   final registros = <String, List<RegistroCheckin>>{};
+
+  /// Leituras aprovadas pelo sistema, à espera da conferência do operador.
+  final _pendentes = <String, (String, ResultadoCheckin)>{};
 
   @override
   Future<List<UnidadeEvento>> locais() async {
@@ -124,12 +143,29 @@ class OperadorRepositorioMock implements OperadorRepositorio {
         ? null
         : doLocal.where((r) => r.aprovado && r.membroNome == membro!.nome).firstOrNull?.dataHora;
 
+    // Aprovada pelo sistema: espera o operador conferir a pessoa.
+    if (motivo == null) {
+      final conferencia = 'conf-${_pendentes.length + 1}';
+      final resultado = ResultadoCheckin(
+        dataHora: agora,
+        aprovado: true,
+        pendente: true,
+        conferencia: conferencia,
+        vencida: vencida,
+        forma: forma,
+        entradaAnteriorHoje: anterior,
+        membro: membro,
+      );
+      _pendentes[conferencia] = (localId, resultado);
+      return resultado;
+    }
+
     doLocal.insert(
       0,
       RegistroCheckin(
         id: '$localId-${doLocal.length + 1}',
         dataHora: agora,
-        aprovado: motivo == null,
+        aprovado: false,
         motivo: motivo,
         mensagem: mensagem,
         vencida: vencida,
@@ -141,13 +177,59 @@ class OperadorRepositorioMock implements OperadorRepositorio {
     );
     return ResultadoCheckin(
       dataHora: agora,
-      aprovado: motivo == null,
+      aprovado: false,
       motivo: motivo,
       mensagem: mensagem,
       vencida: vencida,
       forma: forma,
-      entradaAnteriorHoje: anterior,
       membro: membro,
+    );
+  }
+
+  @override
+  Future<ResultadoCheckin> conferir({
+    required String conferencia,
+    required bool liberar,
+    MotivoRecusaOperador? motivo,
+    String? observacao,
+  }) async {
+    if (semConexao) throw Exception('sem conexão');
+    final pendente = _pendentes.remove(conferencia);
+    if (pendente == null) throw const ErroApi(409, 'Esta leitura já foi conferida.');
+    final (localId, lida) = pendente;
+    final recusa = liberar ? null : motivo!;
+    final mensagem = switch (recusa) {
+      null => null,
+      MotivoRecusaOperador.outro => 'Recusada pelo operador: $observacao',
+      final m => 'Recusada pelo operador: ${m.descricao}',
+    };
+    final agora = DateTime.now();
+    final motivoRegistro = recusa == null ? null : MotivoRecusa.values.byName(recusa.name);
+    registros
+        .putIfAbsent(localId, () => [])
+        .insert(
+          0,
+          RegistroCheckin(
+            id: '$localId-$conferencia',
+            dataHora: agora,
+            aprovado: liberar,
+            motivo: motivoRegistro,
+            mensagem: mensagem,
+            vencida: lida.vencida,
+            forma: lida.forma,
+            membroNome: lida.membro?.nome,
+            planoNome: lida.membro?.planoNome,
+            planoCor: lida.membro?.planoCor,
+          ),
+        );
+    return ResultadoCheckin(
+      dataHora: agora,
+      aprovado: liberar,
+      motivo: motivoRegistro,
+      mensagem: mensagem,
+      vencida: lida.vencida,
+      forma: lida.forma,
+      membro: lida.membro,
     );
   }
 
