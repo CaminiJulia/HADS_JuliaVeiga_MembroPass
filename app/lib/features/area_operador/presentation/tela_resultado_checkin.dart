@@ -209,7 +209,6 @@ class _TelaResultadoCheckinState extends State<TelaResultadoCheckin> {
       ),
       const SizedBox(width: 12),
       Expanded(
-        flex: 2,
         child: FilledButton.icon(
           key: const Key('botao-liberar-entrada'),
           onPressed: _enviando ? null : () => _decidir(liberar: true),

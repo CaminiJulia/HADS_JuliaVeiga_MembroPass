@@ -157,6 +157,12 @@ ThemeData criarTema({Paleta paleta = Paleta.padrao}) {
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
     ),
+    // Barra de abas do membro no tom da marca.
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: p.superficie,
+      indicatorColor: p.primaria.withValues(alpha: 0.22),
+      surfaceTintColor: Colors.transparent,
+    ),
     dividerTheme: DividerThemeData(color: p.borda, thickness: 1, space: 1),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: p.primaria),
     listTileTheme: ListTileThemeData(iconColor: p.textoSecundario),

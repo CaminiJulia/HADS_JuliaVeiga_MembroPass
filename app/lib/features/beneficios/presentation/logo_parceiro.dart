@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/tema/cores.dart';
+import '../../../core/tema/paleta.dart';
 
 /// Logo do parceiro num quadrado branco (como nos apps de cupons). Sem logo,
 /// mostra as iniciais do parceiro no degradê da marca.
@@ -26,7 +26,7 @@ class LogoParceiro extends StatelessWidget {
           logo!,
           fit: BoxFit.contain,
           semanticLabel: 'Logo do parceiro',
-          errorBuilder: (_, _, _) => const Icon(Icons.storefront_outlined, color: Cores.marca),
+          errorBuilder: (_, _, _) => Icon(Icons.storefront_outlined, color: Paleta.of(context).marca),
         ),
       );
     }
@@ -35,10 +35,10 @@ class LogoParceiro extends StatelessWidget {
       height: tamanho,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Cores.marca, Cores.marcaEscura],
+          colors: [Paleta.of(context).marca, Paleta.of(context).marcaEscura],
         ),
         borderRadius: raio,
       ),

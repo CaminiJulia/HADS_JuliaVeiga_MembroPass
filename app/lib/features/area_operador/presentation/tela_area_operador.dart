@@ -251,7 +251,7 @@ class _TelaAreaOperadorState extends State<TelaAreaOperador> {
             Text('Onde você está?', style: texto.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Text(
-              'Escolha o local para começar a validar as carteirinhas.',
+              'Escolha o evento para começar a validar as carteirinhas.',
               style: texto.bodyMedium?.copyWith(color: Cores.textoSecundario),
             ),
             if (eventos.isNotEmpty) ...[

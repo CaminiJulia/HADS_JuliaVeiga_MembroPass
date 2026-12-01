@@ -21,7 +21,7 @@ class DadosCarteirinha {
   static const exemplo = DadosCarteirinha(
     nomeMembro: 'Nome do Membro',
     plano: 'Plano Mensal',
-    validade: 'Válida até 23/11/2026',
+    validade: 'Válida até dd/mm/aaaa',
     numero: '38F29DBA',
   );
 

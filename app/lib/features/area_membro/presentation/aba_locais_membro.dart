@@ -11,10 +11,8 @@ import '../../identidade/domain/organizacao.dart';
 import '../../unidades/domain/unidade_evento.dart';
 import '../domain/carteirinha_membro.dart';
 
-enum _Filtro { todos, eventos, unidades }
-
-/// Aba de locais do membro (RF09/RF11): eventos com capa e data em destaque,
-/// e as unidades onde a carteirinha é aceita. Tocar abre os detalhes.
+/// Aba Eventos do membro (RF09/RF11): os eventos onde a carteirinha é aceita,
+/// com capa e data em destaque. Tocar abre os detalhes.
 class AbaLocaisMembro extends StatefulWidget {
   const AbaLocaisMembro({super.key, required this.organizacao, required this.aoMostrarCarteirinha});
 
@@ -28,7 +26,6 @@ class AbaLocaisMembro extends StatefulWidget {
 class _AbaLocaisMembroState extends State<AbaLocaisMembro> {
   List<UnidadeEvento>? _locais;
   String? _erro;
-  _Filtro _filtro = _Filtro.todos;
 
   @override
   void initState() {
@@ -75,12 +72,11 @@ class _AbaLocaisMembroState extends State<AbaLocaisMembro> {
     if (lista == null) return const Center(child: CircularProgressIndicator());
 
     final hoje = Datas.hoje();
-    // Eventos do mais próximo ao mais distante; unidades em ordem alfabética.
+    // Do mais próximo ao mais distante. Locais fixos antigos (sem período,
+    // de antes de o app cadastrar só eventos) vêm no fim.
     final eventos = lista.where((l) => l.evento && !l.encerrado(hoje)).toList()
       ..sort((a, b) => (a.dataInicio ?? hoje).compareTo(b.dataInicio ?? hoje));
-    final unidades = lista.where((l) => !l.evento).toList()..sort((a, b) => a.nome.compareTo(b.nome));
-    final mostrarEventos = _filtro != _Filtro.unidades && eventos.isNotEmpty;
-    final mostrarUnidades = _filtro != _Filtro.eventos && unidades.isNotEmpty;
+    final semPeriodo = lista.where((l) => !l.evento).toList()..sort((a, b) => a.nome.compareTo(b.nome));
     final texto = Theme.of(context).textTheme;
 
     return RefreshIndicator(
@@ -97,23 +93,10 @@ class _AbaLocaisMembroState extends State<AbaLocaisMembro> {
               Text('Onde usar', style: texto.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
               Text(
-                'Lugares e eventos que aceitam a sua carteirinha.',
+                'Eventos que aceitam a sua carteirinha.',
                 style: texto.bodyMedium?.copyWith(color: Paleta.of(context).textoSecundario),
               ),
-              const SizedBox(height: 14),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _chip(_Filtro.todos, 'Todos', lista.where((l) => !l.encerrado(hoje)).length),
-                    const SizedBox(width: 8),
-                    _chip(_Filtro.eventos, 'Eventos', eventos.length, icone: Icons.celebration_outlined),
-                    const SizedBox(width: 8),
-                    _chip(_Filtro.unidades, 'Unidades', unidades.length, icone: Icons.storefront_outlined),
-                  ],
-                ),
-              ),
-              if (!mostrarEventos && !mostrarUnidades)
+              if (eventos.isEmpty && semPeriodo.isEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 56, 24, 0),
                   child: Column(
@@ -121,27 +104,23 @@ class _AbaLocaisMembroState extends State<AbaLocaisMembro> {
                       Icon(Icons.place_outlined, size: 48, color: Paleta.of(context).textoSecundario),
                       const SizedBox(height: 12),
                       Text(
-                        switch (_filtro) {
-                          _Filtro.eventos => 'Nenhum evento programado por enquanto.',
-                          _Filtro.unidades => 'Nenhuma unidade cadastrada para o seu plano.',
-                          _Filtro.todos => 'Ainda não há locais cadastrados para o seu plano.',
-                        },
+                        'Nenhum evento programado para o seu plano por enquanto.',
                         textAlign: TextAlign.center,
                         style: texto.bodyMedium?.copyWith(color: Paleta.of(context).textoSecundario),
                       ),
                     ],
                   ),
                 ),
-              if (mostrarEventos) ...[
-                const _TituloSecao('Próximos eventos'),
+              if (eventos.isNotEmpty) ...[
+                _TituloSecao('Próximos eventos · ${eventos.length}'),
                 for (final e in eventos) ...[
                   _CartaoEvento(evento: e, paleta: _paleta, hoje: hoje, aoTocar: () => _abrirDetalhes(e)),
                   const SizedBox(height: 14),
                 ],
               ],
-              if (mostrarUnidades) ...[
-                const _TituloSecao('Unidades'),
-                for (final u in unidades) ...[
+              if (semPeriodo.isNotEmpty) ...[
+                if (eventos.isEmpty) const _TituloSecao('Onde a carteirinha vale'),
+                for (final u in semPeriodo) ...[
                   _CartaoUnidade(unidade: u, paleta: _paleta, aoTocar: () => _abrirDetalhes(u)),
                   const SizedBox(height: 12),
                 ],
@@ -150,28 +129,6 @@ class _AbaLocaisMembroState extends State<AbaLocaisMembro> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _chip(_Filtro filtro, String rotulo, int quantidade, {IconData? icone}) {
-    final selecionado = _filtro == filtro;
-    return ChoiceChip(
-      key: Key('filtro-locais-${filtro.name}'),
-      selected: selecionado,
-      showCheckmark: false,
-      avatar: icone == null
-          ? null
-          : Icon(icone, size: 18, color: selecionado ? Paleta.of(context).noPrimaria : Paleta.of(context).textoSecundario),
-      label: Text('$rotulo · $quantidade'),
-      labelStyle: TextStyle(
-        color: selecionado ? Paleta.of(context).noPrimaria : Paleta.of(context).tinta,
-        fontWeight: selecionado ? FontWeight.w700 : FontWeight.w500,
-      ),
-      selectedColor: Paleta.of(context).primaria,
-      backgroundColor: Paleta.of(context).superficie,
-      side: BorderSide(color: selecionado ? Paleta.of(context).primaria : Paleta.of(context).borda),
-      shape: const StadiumBorder(),
-      onSelected: (_) => setState(() => _filtro = filtro),
     );
   }
 }

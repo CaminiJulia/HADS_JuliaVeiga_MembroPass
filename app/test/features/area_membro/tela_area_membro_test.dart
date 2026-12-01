@@ -234,21 +234,20 @@ void main() {
     expect(find.text('Sede Central'), findsOneWidget);
   });
 
-  testWidgets('locais: eventos com contagem, filtros e detalhes', (tester) async {
+  testWidgets('eventos: contagem de dias, sem filtro de unidades, e detalhes', (tester) async {
     await entrarComoMembro(tester);
     await tester.tap(find.text('Eventos'));
     await tester.pumpAndSettle();
 
     expect(find.text('Onde usar'), findsOneWidget);
+    expect(find.text('Eventos que aceitam a sua carteirinha.'), findsOneWidget);
     expect(find.text('Torneio de Verão'), findsOneWidget);
     expect(find.text('Em 20 dias'), findsOneWidget);
+    expect(find.textContaining('Unidades'), findsNothing);
 
-    // Filtro de unidades esconde os eventos.
-    await tester.tap(find.byKey(const Key('filtro-locais-unidades')));
-    await tester.pumpAndSettle();
-    expect(find.text('Torneio de Verão'), findsNothing);
-    expect(find.text('Sede Central'), findsOneWidget);
-
+    // Um local antigo, sem período, ainda aparece no fim da lista.
+    final lista = find.descendant(of: find.byKey(const Key('lista-locais')), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.text('Sede Central'), 200, scrollable: lista);
     await tester.tap(find.text('Sede Central'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('detalhes-local')), findsOneWidget);
